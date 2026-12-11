@@ -395,7 +395,6 @@ class GlucoseScreen(
         // through the gen check and get evaluated/alerted under the new profile's name.
         fetchGeneration++
         activeProfileId = profileId
-        repository.setActiveProfile(profileId)
         entry = null
         history = emptyList()
         lastFetchedMs = 0L
@@ -404,6 +403,9 @@ class GlucoseScreen(
         cachedGraphIcon = null
         renderedNewestReadingMs = 0L
         invalidate()
-        lifecycleScope.launch { fetch() }
+        lifecycleScope.launch {
+            repository.setActiveProfile(profileId)
+            fetch()
+        }
     }
 }

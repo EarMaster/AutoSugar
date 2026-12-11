@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -15,6 +16,7 @@ import javax.inject.Singleton
 private val Context.appPrefsDataStore: DataStore<Preferences> by preferencesDataStore(name = "app_prefs")
 
 private val REFRESH_INTERVAL_KEY = intPreferencesKey("refresh_interval_seconds")
+private val ACTIVE_PROFILE_ID_KEY = stringPreferencesKey("active_profile_id")
 
 @Singleton
 class AppPreferencesDataStore @Inject constructor(
@@ -28,6 +30,19 @@ class AppPreferencesDataStore @Inject constructor(
 
     val refreshIntervalSeconds: Flow<Int> = context.appPrefsDataStore.data
         .map { prefs -> (prefs[REFRESH_INTERVAL_KEY] ?: DEFAULT_REFRESH_SECONDS).coerceAtLeast(MIN_REFRESH_SECONDS) }
+
+    /**
+     * The profile last selected in the car. Persisted so the widget and the monitor can show the
+     * same profile after the process has died; `null` until one was ever selected.
+     */
+    val activeProfileId: Flow<String?> = context.appPrefsDataStore.data
+        .map { prefs -> prefs[ACTIVE_PROFILE_ID_KEY] }
+
+    suspend fun setActiveProfileId(id: String?) {
+        context.appPrefsDataStore.edit { prefs ->
+            if (id == null) prefs.remove(ACTIVE_PROFILE_ID_KEY) else prefs[ACTIVE_PROFILE_ID_KEY] = id
+        }
+    }
 
     suspend fun setRefreshInterval(seconds: Int) {
         context.appPrefsDataStore.edit { prefs ->
