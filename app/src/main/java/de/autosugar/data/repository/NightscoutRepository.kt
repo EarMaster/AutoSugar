@@ -50,7 +50,10 @@ class NightscoutRepository @Inject constructor(
      */
     suspend fun resolveActiveProfile(): NightscoutProfile? {
         val enabled = enabledProfilesFlow.first()
-        val id = appPrefs.activeProfileId.first() ?: _activeProfileId.value
+        // The in-memory id is the newest (a switch in this process); the persisted one covers a
+        // process that has not seen a switch yet. Preferring persisted would follow the old
+        // profile while the DataStore write is still pending.
+        val id = _activeProfileId.value ?: appPrefs.activeProfileId.first()
         return enabled.find { it.id == id } ?: enabled.firstOrNull()
     }
 

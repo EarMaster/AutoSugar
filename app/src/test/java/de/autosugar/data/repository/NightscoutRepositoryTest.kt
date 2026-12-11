@@ -661,6 +661,20 @@ class NightscoutRepositoryTest {
     }
 
     @Test
+    fun `resolveActiveProfile follows a switch before the persisted id has caught up`() = runTest {
+        // Review finding: the monitor reacts to the in-memory switch at once, while the DataStore
+        // write may still be pending — the widget must not keep following the old profile.
+        every { mockDataStore.profilesFlow } returns flowOf(listOf(profile, second))
+        persistedActiveId.value = "second-id"
+        coJustRun { mockPrefs.setActiveProfileId(any()) } // write not yet visible
+        val repo = NightscoutRepository(mockDataStore, mockFactory, mockPrefs)
+
+        repo.setActiveProfile("test-id")
+
+        assertEquals(profile, repo.resolveActiveProfile())
+    }
+
+    @Test
     fun `resolveActiveProfile returns null when no profile is enabled`() = runTest {
         every { mockDataStore.profilesFlow } returns flowOf(listOf(profile.copy(enabled = false)))
         persistedActiveId.value = "test-id"
