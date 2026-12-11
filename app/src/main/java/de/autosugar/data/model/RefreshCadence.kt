@@ -30,4 +30,11 @@ object RefreshCadence {
     /** The interval a profile is actually polled at, given its recent reading timestamps. */
     fun effectiveSeconds(profile: NightscoutProfile, readingTimesMs: List<Long>): Int =
         profile.refreshIntervalSeconds ?: detectSeconds(readingTimesMs) ?: MIN_AUTO_SECONDS
+
+    /**
+     * Interval for a loop that checks several profiles without per-profile history: the fastest
+     * of them, an Automatic profile counting as [MIN_AUTO_SECONDS].
+     */
+    fun loopSeconds(profiles: List<NightscoutProfile>): Int =
+        profiles.minOfOrNull { it.refreshIntervalSeconds ?: MIN_AUTO_SECONDS } ?: MIN_AUTO_SECONDS
 }

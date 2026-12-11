@@ -24,13 +24,8 @@ class AppPreferencesDataStore @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
     companion object {
-        /** Lowest allowed refresh interval; guards against a tight, server-hammering fetch loop. */
-        const val MIN_REFRESH_SECONDS = 30
         const val DEFAULT_REFRESH_SECONDS = 60
     }
-
-    val refreshIntervalSeconds: Flow<Int> = context.appPrefsDataStore.data
-        .map { prefs -> (prefs[REFRESH_INTERVAL_KEY] ?: DEFAULT_REFRESH_SECONDS).coerceAtLeast(MIN_REFRESH_SECONDS) }
 
     /**
      * The profile last selected in the car. Persisted so the widget and the monitor can show the
@@ -53,9 +48,4 @@ class AppPreferencesDataStore @Inject constructor(
         context.appPrefsDataStore.edit { prefs -> prefs.remove(REFRESH_INTERVAL_KEY) }
     }
 
-    suspend fun setRefreshInterval(seconds: Int) {
-        context.appPrefsDataStore.edit { prefs ->
-            prefs[REFRESH_INTERVAL_KEY] = seconds.coerceAtLeast(MIN_REFRESH_SECONDS)
-        }
-    }
 }

@@ -69,4 +69,20 @@ class RefreshCadenceTest {
     fun `automatic without enough readings uses 60`() {
         assertEquals(60, RefreshCadence.effectiveSeconds(profile, emptyList()))
     }
+
+    @Test
+    fun `loopSeconds takes the fastest profile`() {
+        val fixed = profile.copy(id = "f", refreshIntervalSeconds = 120)
+        assertEquals(60, RefreshCadence.loopSeconds(listOf(fixed, profile)))
+    }
+
+    @Test
+    fun `loopSeconds honours a fixed 30`() {
+        assertEquals(30, RefreshCadence.loopSeconds(listOf(profile.copy(refreshIntervalSeconds = 30))))
+    }
+
+    @Test
+    fun `loopSeconds of no profiles is 60`() {
+        assertEquals(60, RefreshCadence.loopSeconds(emptyList()))
+    }
 }

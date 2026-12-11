@@ -26,7 +26,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import de.autosugar.data.model.RefreshCadence
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -133,15 +134,14 @@ class GlucoseMonitorService : Service() {
     }
 
     private fun startMonitoring() {
-        // One monitor instance for the life of the service, so per-profile alert cooldowns survive
-        // a refresh-interval change restarting the loop below.
+        // One monitor instance for the life of the service, so per-profile alert cooldowns
+        // survive for the whole drive.
         val monitor = BackgroundAlertMonitor(this, repository)
         scope.launch {
-            appPrefs.refreshIntervalSeconds.collectLatest { intervalSeconds ->
-                while (isActive) {
-                    monitor.checkAll()
-                    delay(intervalSeconds * 1000L)
-                }
+            while (isActive) {
+                monitor.checkAll()
+                val alerting = repository.enabledProfilesFlow.first().filter { it.alertsEnabled }
+                delay(RefreshCadence.loopSeconds(alerting) * 1000L)
             }
         }
     }
