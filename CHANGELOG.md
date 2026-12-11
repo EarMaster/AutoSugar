@@ -8,6 +8,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - Funding links (Liberapay and Buy Me a Coffee) on the repository's Sponsor button
+- Docs: design for a glucose home-screen widget that Android Auto will show next to the map once Google ships widget support
+
+### Changed
+
+- Docs: ADR 001 corrected — AutoSugar runs full screen in Android Auto and never beside the map, and the IoT category does not keep it active in the background
 
 ## [1.2.12] - 2026-09-30
 

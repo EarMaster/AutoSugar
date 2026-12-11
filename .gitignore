@@ -24,3 +24,6 @@ out/
 # Keystore (never commit)
 *.jks
 *.keystore
+
+# Brainstorming mockups (visual companion)
+.superpowers/
