@@ -87,6 +87,8 @@ fun ProfileEditScreen(
     val alertsEnabled by viewModel.alertsEnabled.collectAsState()
     val tokenOverpowered by viewModel.tokenOverpowered.collectAsState()
     val thresholdsMissing by viewModel.thresholdsMissing.collectAsState()
+    val refreshInterval by viewModel.refreshIntervalSeconds.collectAsState()
+    val detectedInterval by viewModel.detectedIntervalSeconds.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
 
@@ -322,6 +324,14 @@ fun ProfileEditScreen(
                 }
             }
 
+            // ── Refresh interval ─────────────────────────────────────────
+            RefreshIntervalSection(
+                selectedSeconds = refreshInterval,
+                detectedSeconds = detectedInterval,
+                enabled = !isLoading,
+                onSelect = { viewModel.refreshIntervalSeconds.value = it },
+            )
+
             // ── Tab icon ─────────────────────────────────────────────────
             Text(stringResource(R.string.label_tab_icon))
             @OptIn(ExperimentalLayoutApi::class)
@@ -395,6 +405,53 @@ fun ProfileEditScreen(
             }
 
             Spacer(Modifier.height(padding.calculateBottomPadding() + 16.dp))
+        }
+    }
+}
+
+/** Fixed choices, unchanged from the former app-wide setting. `null` is Automatic. */
+private val REFRESH_OPTIONS = listOf(
+    30 to R.string.label_refresh_30s,
+    60 to R.string.label_refresh_1min,
+    120 to R.string.label_refresh_2min,
+    300 to R.string.label_refresh_5min,
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RefreshIntervalSection(
+    selectedSeconds: Int?,
+    detectedSeconds: Int?,
+    enabled: Boolean,
+    onSelect: (Int?) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.label_refresh_interval))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilterChip(
+                selected = selectedSeconds == null,
+                onClick = { onSelect(null) },
+                label = { Text(stringResource(R.string.label_refresh_automatic)) },
+                enabled = enabled,
+            )
+            REFRESH_OPTIONS.forEach { (seconds, labelRes) ->
+                FilterChip(
+                    selected = selectedSeconds == seconds,
+                    onClick = { onSelect(seconds) },
+                    label = { Text(stringResource(labelRes)) },
+                    enabled = enabled,
+                )
+            }
+        }
+        if (selectedSeconds == null && detectedSeconds != null) {
+            Text(
+                text = stringResource(R.string.label_refresh_detected, detectedSeconds),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

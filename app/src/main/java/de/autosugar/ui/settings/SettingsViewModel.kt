@@ -21,9 +21,6 @@ class SettingsViewModel @Inject constructor(
     val profiles: StateFlow<List<NightscoutProfile>> = repository.profilesFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val refreshIntervalSeconds: StateFlow<Int> = appPrefs.refreshIntervalSeconds
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 60)
-
     /** Shows or hides a source in the car. Alerts are a separate switch, on the edit screen. */
     fun setProfileEnabled(id: String, enabled: Boolean) {
         viewModelScope.launch { repository.setProfileEnabled(id, enabled) }
@@ -31,9 +28,5 @@ class SettingsViewModel @Inject constructor(
 
     fun saveOrder(ordered: List<NightscoutProfile>) {
         viewModelScope.launch { repository.saveAll(ordered) }
-    }
-
-    fun setRefreshInterval(seconds: Int) {
-        viewModelScope.launch { appPrefs.setRefreshInterval(seconds) }
     }
 }

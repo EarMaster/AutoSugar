@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -42,6 +43,14 @@ class AppPreferencesDataStore @Inject constructor(
         context.appPrefsDataStore.edit { prefs ->
             if (id == null) prefs.remove(ACTIVE_PROFILE_ID_KEY) else prefs[ACTIVE_PROFILE_ID_KEY] = id
         }
+    }
+
+    /** The raw app-wide interval from before per-profile intervals, or `null` if none is stored. */
+    suspend fun legacyRefreshIntervalSeconds(): Int? =
+        context.appPrefsDataStore.data.first()[REFRESH_INTERVAL_KEY]
+
+    suspend fun clearLegacyRefreshInterval() {
+        context.appPrefsDataStore.edit { prefs -> prefs.remove(REFRESH_INTERVAL_KEY) }
     }
 
     suspend fun setRefreshInterval(seconds: Int) {

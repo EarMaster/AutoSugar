@@ -74,7 +74,6 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val profiles by viewModel.profiles.collectAsState()
-    val refreshInterval by viewModel.refreshIntervalSeconds.collectAsState()
 
     val lazyListState = rememberLazyListState()
     val localProfiles = remember { mutableStateListOf<NightscoutProfile>() }
@@ -180,13 +179,6 @@ fun SettingsScreen(
                         AlertsBlockedBanner(onOpenSettings = { openNotificationSettings(context) })
                     }
                 }
-                item {
-                    RefreshIntervalSection(
-                        currentSeconds = refreshInterval,
-                        onSelect = { viewModel.setRefreshInterval(it) },
-                    )
-                }
-                item { HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp)) }
                 if (localProfiles.isEmpty()) {
                     item {
                         Box(
@@ -274,33 +266,6 @@ private fun AlertsBlockedBanner(onOpenSettings: () -> Unit) {
                 ),
             ) {
                 Text(stringResource(R.string.btn_open_notification_settings))
-            }
-        }
-    }
-}
-
-private val REFRESH_OPTIONS = listOf(
-    30 to R.string.label_refresh_30s,
-    60 to R.string.label_refresh_1min,
-    120 to R.string.label_refresh_2min,
-    300 to R.string.label_refresh_5min,
-)
-
-@Composable
-private fun RefreshIntervalSection(currentSeconds: Int, onSelect: (Int) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.label_refresh_interval),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            REFRESH_OPTIONS.forEach { (seconds, labelRes) ->
-                FilterChip(
-                    selected = currentSeconds == seconds,
-                    onClick = { onSelect(seconds) },
-                    label = { Text(stringResource(labelRes)) },
-                )
             }
         }
     }

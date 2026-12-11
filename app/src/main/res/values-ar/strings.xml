@@ -74,6 +74,8 @@
     <string name="label_refresh_1min">دقيقة</string>
     <string name="label_refresh_2min">دقيقتان</string>
     <string name="label_refresh_5min">5 دقائق</string>
+    <string name="label_refresh_automatic">تلقائي</string>
+    <string name="label_refresh_detected">تم الاكتشاف: كل %1$d ث</string>
     <string name="label_app_version">الإصدار %s</string>
     <string name="error_invalid_url">يجب أن يبدأ بـ http:// أو https://</string>
     <string name="warning_token_overpowered">يمتلك هذا الرمز المميز صلاحيات الكتابة. يحتاج AutoSugar إلى صلاحيات القراءة فقط — يُنصح باستخدام رمز مميز للقراءة فقط لمزيد من الأمان.</string>

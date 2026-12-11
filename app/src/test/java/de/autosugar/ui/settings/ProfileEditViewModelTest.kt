@@ -55,6 +55,7 @@ class ProfileEditViewModelTest {
         // testConnection also reports whether the instance defines any thresholds; default to
         // one that does, so tests about other behaviour are unaffected.
         coEvery { mockRepository.getThresholdsFor(any()) } returns Result.success(configuredThresholds)
+        coEvery { mockRepository.getHistory(any(), any()) } returns Result.success(emptyList())
         viewModel = ProfileEditViewModel(mockRepository)
     }
 
@@ -228,6 +229,48 @@ class ProfileEditViewModelTest {
         advanceUntilIdle()
 
         assertEquals("profile-abc", savedSlot.captured.id)
+    }
+
+    @Test
+    fun `save carries the fixed refresh interval`() = runTest {
+        viewModel.displayName.value = "P"
+        viewModel.refreshIntervalSeconds.value = 120
+        val savedSlot = slot<NightscoutProfile>()
+        coJustRun { mockRepository.saveProfile(capture(savedSlot)) }
+
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(120, savedSlot.captured.refreshIntervalSeconds)
+    }
+
+    @Test
+    fun `save keeps automatic as null`() = runTest {
+        viewModel.displayName.value = "P"
+        val savedSlot = slot<NightscoutProfile>()
+        coJustRun { mockRepository.saveProfile(capture(savedSlot)) }
+
+        viewModel.save()
+        advanceUntilIdle()
+
+        assertEquals(null, savedSlot.captured.refreshIntervalSeconds)
+    }
+
+    @Test
+    fun `loadProfile exposes the stored and the detected interval`() = runTest {
+        every { mockRepository.profilesFlow } returns flowOf(listOf(existingProfile.copy(refreshIntervalSeconds = 300)))
+        val history = (0 until 12).map { i ->
+            de.autosugar.data.model.GlucoseEntry(
+                sgv = 100.0, direction = "Flat", dateIso = "", delta = null, dateMs = 1_000_000L + i * 60_000L,
+            )
+        }
+        coEvery { mockRepository.getHistory("profile-abc", any()) } returns Result.success(history)
+
+        viewModel.loadProfile("profile-abc")
+        advanceUntilIdle()
+
+        assertEquals(300, viewModel.refreshIntervalSeconds.value)
+        assertEquals(60, viewModel.detectedIntervalSeconds.value)
     }
 
     // endregion
