@@ -67,6 +67,19 @@ object MonitorStarter {
         return outcome
     }
 
+    /** After a refused restart: setting-only users would never notice, so they get the resume notification. */
+    suspend fun notifyResumeIfNeeded(context: Context) {
+        val appContext = context.applicationContext
+        val widgetPlaced = AppWidgetManager.getInstance(appContext)
+            .getAppWidgetIds(ComponentName(appContext, GlucoseWidgetReceiver::class.java))
+            .isNotEmpty()
+        val setting = EntryPointAccessors.fromApplication(appContext, MonitorStarterEntryPoint::class.java)
+            .appPrefs().autoStartWithAndroidAuto.first()
+        if (startDecision(widgetPlaced, setting, startAccepted = false) == StartOutcome.REFUSED_NOTIFY) {
+            postResumeNotification(appContext, appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+        }
+    }
+
     private fun postResumeNotification(context: Context, nm: NotificationManager) {
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
             nm.createNotificationChannel(

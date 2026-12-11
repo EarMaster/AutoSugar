@@ -138,6 +138,11 @@ One Glance widget with `SizeMode.Responsive`:
     the car app up on the car screen. Harmless — it is the car app, not a phone screen.
   - Whether Android Auto forwards widget taps in a way that lets `CarPendingIntent` work is unknown
     until widget support ships (§6).
+  - **Implementation note (2026-12-11):** not built. `CarPendingIntent.getCarApp` needs a binder
+    extra that only the Android Auto host adds when it fires a car-notification action; an intent
+    the app sends itself is dropped by the library. The tap therefore starts/refreshes monitoring
+    in the car too. Needs a different mechanism (e.g. a car notification with a `getCarApp`
+    action) — product owner to decide.
 - Colors via `GlanceTheme` (dynamic color, light/dark).
 - Mockups: `.superpowers/brainstorm/…/content/widget-layout.html` and `widget-layout-v2.html`
   (local only, not committed).

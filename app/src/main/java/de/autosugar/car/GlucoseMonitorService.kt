@@ -30,17 +30,19 @@ import de.autosugar.data.storage.AppPreferencesDataStore
 import de.autosugar.ui.MainActivity
 import de.autosugar.widget.GlucoseWidget
 import de.autosugar.widget.GlucoseWidgetReceiver
-import de.autosugar.widget.WidgetSnapshot
 import de.autosugar.widget.WidgetSnapshotStore
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
@@ -66,13 +68,13 @@ class GlucoseMonitorService : Service() {
         private const val ACTION_REEVALUATE = "de.autosugar.action.MONITOR_REEVALUATE"
         private const val EXTRA_SESSION = "de.autosugar.extra.SESSION"
 
-        /** How much history the widget graph shows. */
-        private const val GRAPH_WINDOW_MS = 3 * 60 * 60_000L
 
-        /** True while the service runs in this process; read by the widget to offer "Tap to start". */
-        @Volatile
-        var isRunning: Boolean = false
-            private set
+        private val runningState = MutableStateFlow(false)
+
+        /** Whether the service runs in this process; the widget observes it to offer "Tap to start". */
+        val running: StateFlow<Boolean> = runningState.asStateFlow()
+
+        val isRunning: Boolean get() = runningState.value
 
         /**
          * Starts the monitor, returning whether it was accepted. Android 12+ rejects
@@ -118,9 +120,21 @@ class GlucoseMonitorService : Service() {
     @Inject lateinit var appPrefs: AppPreferencesDataStore
     @Inject lateinit var snapshotStore: WidgetSnapshotStore
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    // Anything unexpected in a child (a Glance or DataStore failure) must not crash the process
+    // and with it alerting; the next poll or evaluation simply tries again.
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Main.immediate + CoroutineExceptionHandler { _, _ -> },
+    )
     private val carConnection by lazy { CarConnection(this) }
     private val monitor by lazy { BackgroundAlertMonitor(this, repository) }
+    private val poller by lazy {
+        ProfilePoller(
+            repository = repository,
+            saveSnapshot = snapshotStore::save,
+            refreshWidget = { GlucoseWidget.refreshAll(this) },
+            checkAlerts = monitor::checkProfile,
+        )
+    }
 
     private var observing = false
     private var carConnected = false
@@ -128,6 +142,8 @@ class GlucoseMonitorService : Service() {
     private var connectionKnown = false
     private var sessionRequested = false
     private var autoStartSetting = false
+    /** Like [connectionKnown]: until the setting was read, "off" is unknown, not a reason to stop. */
+    private var settingKnown = false
     private var screenOn = true
     private var currentMode: PollMode? = null
     private var pollJob: Job? = null
@@ -160,8 +176,21 @@ class GlucoseMonitorService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // First thing, before anything that could throw or block: the system kills the process if a
         // service started with startForegroundService() has not posted its notification within ~5s.
-        ServiceCompat.startForeground(this, ONGOING_NOTIF_ID, buildOngoingNotification(), foregroundType())
-        isRunning = true
+        try {
+            ServiceCompat.startForeground(this, ONGOING_NOTIF_ID, buildOngoingNotification(), foregroundType())
+        } catch (_: RuntimeException) {
+            // Android 12+ refuses startForeground() for a start it treats as coming from the
+            // background — typically a START_STICKY restart after the process was killed. Give up
+            // cleanly instead of crashing: the widget shows "Tap to start", and setting-only users
+            // get the resume notification.
+            stopSelf(startId)
+            CoroutineScope(Dispatchers.Default).launch {
+                runCatching { MonitorStarter.notifyResumeIfNeeded(applicationContext) }
+                runCatching { GlucoseWidget.refreshAll(applicationContext) }
+            }
+            return START_NOT_STICKY
+        }
+        runningState.value = true
 
         if (intent?.getBooleanExtra(EXTRA_SESSION, false) == true) sessionRequested = true
 
@@ -181,13 +210,19 @@ class GlucoseMonitorService : Service() {
             scope.launch {
                 appPrefs.autoStartWithAndroidAuto.collect { enabled ->
                     autoStartSetting = enabled
+                    settingKnown = true
                     evaluate(restart = false)
                 }
             }
             // A profile switch in the car, or an edit on the phone, changes what is polled.
             scope.launch {
                 combine(repository.enabledProfilesFlow, repository.activeProfileId) { _, _ -> }
-                    .collect { evaluate(restart = true) }
+                    .collect {
+                        evaluate(restart = true)
+                        // A deleted or disabled profile must leave the widget now, even if nothing
+                        // is polled afterwards or the next fetch fails.
+                        runCatching { GlucoseWidget.refreshAll(this@GlucoseMonitorService) }
+                    }
             }
         }
         // A null intent means the system restarted us (START_STICKY): just re-check whether we
@@ -208,7 +243,7 @@ class GlucoseMonitorService : Service() {
     }
 
     override fun onDestroy() {
-        isRunning = false
+        runningState.value = false
         if (observing) {
             carConnection.type.removeObserver(connectionObserver)
             unregisterReceiver(screenReceiver)
@@ -243,7 +278,7 @@ class GlucoseMonitorService : Service() {
             screenOn = screenOn,
         )
         if (mode == PollMode.STOP) {
-            if (connectionKnown) stopSelf()
+            if (connectionKnown && settingKnown) stopSelf()
             return
         }
         if (mode == currentMode && !restart) return
@@ -275,45 +310,10 @@ class GlucoseMonitorService : Service() {
     private suspend fun pollLoop(profile: NightscoutProfile, isWidgetProfile: Boolean, alerts: Boolean) {
         var readingTimes: List<Long> = emptyList()
         while (currentCoroutineContext().isActive) {
-            readingTimes = pollOnce(profile, isWidgetProfile, alerts) ?: readingTimes
+            readingTimes = poller.pollOnce(profile, isWidgetProfile, alerts) ?: readingTimes
             delay(RefreshCadence.nextDelayMs(profile, readingTimes, System.currentTimeMillis()))
         }
     }
-
-    /** Fetches one profile; returns the reading timestamps seen (for cadence detection), or null on failure. */
-    private suspend fun pollOnce(profile: NightscoutProfile, isWidgetProfile: Boolean, alerts: Boolean): List<Long>? =
-        coroutineScope {
-            val now = System.currentTimeMillis()
-            val entryResult = async { repository.getCurrentEntry(profile.id) }
-            val thresholdsResult = async { repository.getThresholds(profile.id) }
-            val historyResult = async {
-                if (isWidgetProfile) repository.getHistorySince(profile.id, now - GRAPH_WINDOW_MS)
-                else repository.getHistory(profile.id, count = RefreshCadence.SAMPLE_SIZE)
-            }
-            val entry = entryResult.await().getOrNull() ?: return@coroutineScope null
-            val thresholds = thresholdsResult.await().getOrNull()
-            val history = historyResult.await().getOrNull().orEmpty().sortedBy { it.dateMs }
-
-            if (alerts && profile.alertsEnabled && thresholds != null) {
-                monitor.checkProfile(profile, entry, thresholds)
-            }
-            if (isWidgetProfile && thresholds != null) {
-                snapshotStore.save(
-                    WidgetSnapshot(
-                        profileId = profile.id,
-                        displayName = profile.displayName,
-                        icon = profile.icon,
-                        unit = profile.unit,
-                        latest = entry,
-                        history = history,
-                        thresholds = thresholds,
-                        fetchedAtMs = now,
-                    )
-                )
-                GlucoseWidget.refreshAll(this@GlucoseMonitorService)
-            }
-            (history.map { it.dateMs } + entry.dateMs).distinct()
-        }
 
     private fun createChannel() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

@@ -63,4 +63,8 @@ Options weighed:
   screen is on).
 * **Unverified until tested on a device:** starting the service from widget placement,
   `BOOT_COMPLETED` and `MY_PACKAGE_REPLACED`; polling with the screen off while Android Auto is
-  connected; how Android Auto forwards widget taps (`CarPendingIntent`). See `TESTING.md`.
+  connected. See `TESTING.md`.
+* **Not built:** a widget tap bringing the car app to the front while Android Auto is connected.
+  `CarPendingIntent.getCarApp` only works for actions the Android Auto host fires from a car
+  notification (it requires a host-supplied binder extra), never for an intent the app sends
+  itself. Until another mechanism exists, a tap starts or refreshes monitoring everywhere.

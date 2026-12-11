@@ -4,6 +4,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -17,6 +20,10 @@ import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.currentState
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.appWidgetBackground
@@ -49,6 +56,7 @@ import de.autosugar.car.shouldRedrawGraph
 import de.autosugar.data.model.GlucoseUnit
 import de.autosugar.data.repository.NightscoutRepository
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import java.util.Date
 
 /**
@@ -80,18 +88,42 @@ class GlucoseWidget : GlanceAppWidget() {
         val SMALL = DpSize(110.dp, 110.dp)
         val WIDE = DpSize(250.dp, 110.dp)
 
-        suspend fun refreshAll(context: Context) = GlucoseWidget().updateAll(context)
+        /** Bumped on every refresh so a still-running Glance session recomposes (age, stale, running). */
+        internal val REFRESHED_AT = longPreferencesKey("refreshed_at")
+
+        /**
+         * Redraws every placed widget. While a Glance session is still alive (~45 s after the last
+         * update) `updateAll` does not call [provideGlance] again — it only reloads the widget's
+         * Glance state — so the refresh is carried by a state change the content reads.
+         */
+        suspend fun refreshAll(context: Context) {
+            val widget = GlucoseWidget()
+            GlanceAppWidgetManager(context).getGlanceIds(GlucoseWidget::class.java).forEach { id ->
+                updateAppWidgetState(context, id) { it[REFRESHED_AT] = System.currentTimeMillis() }
+            }
+            widget.updateAll(context)
+        }
     }
 
     override val sizeMode = SizeMode.Responsive(setOf(SMALL, WIDE))
 
+    override val stateDefinition = PreferencesGlanceStateDefinition
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val entryPoint = EntryPointAccessors.fromApplication(context, WidgetEntryPoint::class.java)
-        val snapshot = entryPoint.snapshotStore().snapshot.first()
-        val enabledIds = entryPoint.repository().enabledProfilesFlow.first().map { it.id }.toSet()
-        val state = widgetUiState(snapshot, enabledIds, GlucoseMonitorService.isRunning, System.currentTimeMillis())
-        val graph = (state as? WidgetUiState.Reading)?.let { WidgetGraphCache.graphFor(it.snapshot) }
+        val snapshots = entryPoint.snapshotStore().snapshot
+        val enabledIds = entryPoint.repository().enabledProfilesFlow.map { list -> list.map { it.id }.toSet() }
+        val initialSnapshot = snapshots.first()
+        val initialIds = enabledIds.first()
         provideContent {
+            // Read inside the composition so a running session follows the monitor: new readings,
+            // profile changes, the service starting or stopping, and each refresh tick.
+            val snapshot by snapshots.collectAsState(initial = initialSnapshot)
+            val ids by enabledIds.collectAsState(initial = initialIds)
+            val running by GlucoseMonitorService.running.collectAsState()
+            val refreshedAt = currentState(REFRESHED_AT) ?: 0L
+            val state = widgetUiState(snapshot, ids, running, maxOf(refreshedAt, System.currentTimeMillis()))
+            val graph = (state as? WidgetUiState.Reading)?.let { WidgetGraphCache.graphFor(it.snapshot) }
             GlanceTheme {
                 WidgetContent(state, graph)
             }
