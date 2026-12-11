@@ -36,7 +36,7 @@ class AutoSugarSession(
      * connection instead, and stops itself when Android Auto disconnects.
      */
     private fun startAlertMonitoring() {
-        if (GlucoseMonitorService.start(carContext)) return
+        if (GlucoseMonitorService.start(carContext, sessionRequested = true)) return
 
         // The platform refused the foreground-service start (Android 12+ background-start rules).
         // Fall back to polling on the session scope: alerts are then limited to the time the app is

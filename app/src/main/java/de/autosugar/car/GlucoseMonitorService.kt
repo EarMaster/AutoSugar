@@ -5,11 +5,16 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.appwidget.AppWidgetManager
+import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.annotation.RequiresApi
 import androidx.car.app.connection.CarConnection
 import androidx.core.app.NotificationCompat
@@ -18,30 +23,38 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Observer
 import dagger.hilt.android.AndroidEntryPoint
 import de.autosugar.R
+import de.autosugar.data.model.NightscoutProfile
+import de.autosugar.data.model.RefreshCadence
 import de.autosugar.data.repository.NightscoutRepository
 import de.autosugar.data.storage.AppPreferencesDataStore
 import de.autosugar.ui.MainActivity
+import de.autosugar.widget.GlucoseWidget
+import de.autosugar.widget.GlucoseWidgetReceiver
+import de.autosugar.widget.WidgetSnapshot
+import de.autosugar.widget.WidgetSnapshotStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import de.autosugar.data.model.RefreshCadence
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Polls every alert-enabled profile for as long as Android Auto is *connected*, rather than only
- * while AutoSugar happens to be the car app currently on screen.
+ * Keeps glucose readings fresh for the widget and fires alerts while Android Auto is connected.
  *
- * The alert loop used to live on [AutoSugarSession]'s lifecycle scope, which the host tears down as
- * soon as the user switches to Maps or any other car app. That inverted the feature: alerts fired
- * only while the driver was already looking at the readings, and went silent exactly when a
- * notification was the only way to surface a high or low. Polling therefore runs here, in a started
- * foreground service whose lifetime is tied to the car *connection* reported by [CarConnection],
- * not to screen visibility.
+ * What it does at any moment is decided by [pollMode] from four facts: is a widget placed, is
+ * *Start automatically when Android Auto connects* on, is Android Auto connected (and was the car
+ * app opened), is the screen on. With nothing to do it stops itself, so users with neither a
+ * widget nor the setting see exactly the pre-widget behaviour: the service runs only during a
+ * drive, after the car app was opened. Alerts only ever fire in [PollMode.CAR]. See ADR 004.
  */
 @AndroidEntryPoint
 class GlucoseMonitorService : Service() {
@@ -49,6 +62,12 @@ class GlucoseMonitorService : Service() {
     companion object {
         private const val CHANNEL_ID = "glucose_monitor"
         private const val ONGOING_NOTIF_ID = 1
+        private const val ACTION_REFRESH = "de.autosugar.action.MONITOR_REFRESH"
+        private const val ACTION_REEVALUATE = "de.autosugar.action.MONITOR_REEVALUATE"
+        private const val EXTRA_SESSION = "de.autosugar.extra.SESSION"
+
+        /** How much history the widget graph shows. */
+        private const val GRAPH_WINDOW_MS = 3 * 60 * 60_000L
 
         /** True while the service runs in this process; read by the widget to offer "Tap to start". */
         @Volatile
@@ -58,11 +77,13 @@ class GlucoseMonitorService : Service() {
         /**
          * Starts the monitor, returning whether it was accepted. Android 12+ rejects
          * foreground-service starts it considers to come from the background, so callers are
-         * expected to handle `false` rather than lose alerting outright.
+         * expected to handle `false`. [sessionRequested] marks a start from the car app, which keeps
+         * the pre-widget behaviour (alerts after opening the car app) for users without a widget.
          */
-        fun start(context: Context): Boolean {
+        fun start(context: Context, sessionRequested: Boolean = false): Boolean {
             val appContext = context.applicationContext
             val intent = Intent(appContext, GlucoseMonitorService::class.java)
+                .putExtra(EXTRA_SESSION, sessionRequested)
             return try {
                 ContextCompat.startForegroundService(appContext, intent)
                 true
@@ -74,20 +95,58 @@ class GlucoseMonitorService : Service() {
                 false
             }
         }
+
+        /** Fetch the active profile right away (widget tap). No-op unless running. */
+        fun refresh(context: Context) = send(context, ACTION_REFRESH)
+
+        /** Re-check whether monitoring is still wanted (widget removed, setting changed). No-op unless running. */
+        fun reevaluate(context: Context) = send(context, ACTION_REEVALUATE)
+
+        private fun send(context: Context, action: String) {
+            if (!isRunning) return
+            val appContext = context.applicationContext
+            try {
+                // The app holds a foreground service, so a plain start is allowed and reaches
+                // onStartCommand of the running instance.
+                appContext.startService(Intent(appContext, GlucoseMonitorService::class.java).setAction(action))
+            } catch (_: IllegalStateException) {
+            }
+        }
     }
 
     @Inject lateinit var repository: NightscoutRepository
     @Inject lateinit var appPrefs: AppPreferencesDataStore
+    @Inject lateinit var snapshotStore: WidgetSnapshotStore
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private var monitoring = false
-
     private val carConnection by lazy { CarConnection(this) }
+    private val monitor by lazy { BackgroundAlertMonitor(this, repository) }
+
+    private var observing = false
+    private var carConnected = false
+    /** Until CarConnection has reported once, "not connected" is unknown, not a reason to stop. */
+    private var connectionKnown = false
+    private var sessionRequested = false
+    private var autoStartSetting = false
+    private var screenOn = true
+    private var currentMode: PollMode? = null
+    private var pollJob: Job? = null
 
     private val connectionObserver = Observer<Int> { type ->
-        // The head unit is gone, so there is no driver left to alert: stop rather than keep
-        // polling Nightscout — and holding a foreground service — for the rest of the day.
-        if (type == CarConnection.CONNECTION_TYPE_NOT_CONNECTED) stopSelf()
+        val connected = type == CarConnection.CONNECTION_TYPE_PROJECTION
+        // A drive ended: the "car app was opened" marker belongs to that drive only.
+        if (!connected) sessionRequested = false
+        carConnected = connected
+        connectionKnown = true
+        evaluate(restart = false)
+    }
+
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            screenOn = intent.action != Intent.ACTION_SCREEN_OFF
+            // Screen on / unlock: restart polling so the widget shows a fresh reading at once.
+            evaluate(restart = intent.action != Intent.ACTION_SCREEN_OFF)
+        }
     }
 
     override fun onBind(intent: Intent): IBinder? = null
@@ -95,37 +154,52 @@ class GlucoseMonitorService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannel()
+        screenOn = (getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        isRunning = true
         // First thing, before anything that could throw or block: the system kills the process if a
         // service started with startForegroundService() has not posted its notification within ~5s.
-        ServiceCompat.startForeground(
-            this,
-            ONGOING_NOTIF_ID,
-            buildOngoingNotification(),
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-            } else {
-                0
-            },
-        )
+        ServiceCompat.startForeground(this, ONGOING_NOTIF_ID, buildOngoingNotification(), foregroundType())
+        isRunning = true
 
-        // Repeated starts (the session is recreated every time the user re-opens the car app) must
-        // not stack up a second polling loop on top of the running one.
-        if (!monitoring) {
-            monitoring = true
+        if (intent?.getBooleanExtra(EXTRA_SESSION, false) == true) sessionRequested = true
+
+        if (!observing) {
+            observing = true
             carConnection.type.observeForever(connectionObserver)
-            startMonitoring()
+            ContextCompat.registerReceiver(
+                this,
+                screenReceiver,
+                IntentFilter().apply {
+                    addAction(Intent.ACTION_SCREEN_ON)
+                    addAction(Intent.ACTION_SCREEN_OFF)
+                    addAction(Intent.ACTION_USER_PRESENT)
+                },
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+            scope.launch {
+                appPrefs.autoStartWithAndroidAuto.collect { enabled ->
+                    autoStartSetting = enabled
+                    evaluate(restart = false)
+                }
+            }
+            // A profile switch in the car, or an edit on the phone, changes what is polled.
+            scope.launch {
+                combine(repository.enabledProfilesFlow, repository.activeProfileId) { _, _ -> }
+                    .collect { evaluate(restart = true) }
+            }
         }
+        // A null intent means the system restarted us (START_STICKY): just re-check whether we
+        // are still wanted. A refresh (widget tap) restarts polling for an immediate fetch.
+        evaluate(restart = intent?.action == ACTION_REFRESH)
         return START_STICKY
     }
 
     /**
-     * Android 15+ caps a `dataSync` foreground service at six hours per 24-hour window. Stop
-     * cleanly when that budget runs out — the system raises a fatal `RemoteServiceException`
-     * otherwise — and say so on the car screen, so alerting never goes quiet unannounced.
+     * Android 15+ caps a `dataSync` foreground service at six hours per 24-hour window. Only the
+     * fallback mode ([ALWAYS_ON_MONITORING_ENABLED] off, or Android < 14) runs as `dataSync`. Stop
+     * cleanly when that budget runs out and say so on the car screen.
      */
     @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
     override fun onTimeout(startId: Int, fgsType: Int) {
@@ -135,23 +209,111 @@ class GlucoseMonitorService : Service() {
 
     override fun onDestroy() {
         isRunning = false
-        if (monitoring) carConnection.type.removeObserver(connectionObserver)
+        if (observing) {
+            carConnection.type.removeObserver(connectionObserver)
+            unregisterReceiver(screenReceiver)
+        }
         scope.cancel()
         super.onDestroy()
+        // Let the widget switch to "Tap to start" now rather than at its next safety-net redraw.
+        CoroutineScope(Dispatchers.Default).launch { runCatching { GlucoseWidget.refreshAll(applicationContext) } }
     }
 
-    private fun startMonitoring() {
-        // One monitor instance for the life of the service, so per-profile alert cooldowns
-        // survive for the whole drive.
-        val monitor = BackgroundAlertMonitor(this, repository)
-        scope.launch {
-            while (isActive) {
-                monitor.checkAll()
-                val alerting = repository.enabledProfilesFlow.first().filter { it.alertsEnabled }
-                delay(RefreshCadence.loopSeconds(alerting) * 1000L)
-            }
+    private fun foregroundType(): Int = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && ALWAYS_ON_MONITORING_ENABLED ->
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        // Below Android 14 there is no specialUse type, and dataSync carries none of the
+        // Android 15 limits there.
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+        else -> 0
+    }
+
+    private fun widgetPlaced(): Boolean =
+        AppWidgetManager.getInstance(this)
+            .getAppWidgetIds(ComponentName(this, GlucoseWidgetReceiver::class.java))
+            .isNotEmpty()
+
+    /** Re-decides the mode; restarts polling when it changed or when [restart] asks for a fresh fetch. */
+    private fun evaluate(restart: Boolean) {
+        val mode = pollMode(
+            widgetPlaced = widgetPlaced(),
+            autoStartSetting = autoStartSetting,
+            carConnected = carConnected,
+            sessionRequested = sessionRequested,
+            screenOn = screenOn,
+        )
+        if (mode == PollMode.STOP) {
+            if (connectionKnown) stopSelf()
+            return
+        }
+        if (mode == currentMode && !restart) return
+        currentMode = mode
+        pollJob?.cancel()
+        pollJob = when (mode) {
+            PollMode.CAR -> scope.launch { pollProfiles(alerts = true) }
+            PollMode.WIDGET -> scope.launch { pollProfiles(alerts = false) }
+            PollMode.WAIT, PollMode.STOP -> null
         }
     }
+
+    /**
+     * One loop per watched profile, each waiting its own interval. In car mode the watched set is
+     * every alert-enabled profile plus the active one; otherwise only the active one, for the widget.
+     */
+    private suspend fun pollProfiles(alerts: Boolean) = coroutineScope {
+        val enabled = repository.enabledProfilesFlow.first()
+        val active = repository.resolveActiveProfile()
+        val watched = buildList {
+            if (alerts) addAll(enabled.filter { it.alertsEnabled })
+            if (active != null && none { it.id == active.id }) add(active)
+        }
+        watched.forEach { profile ->
+            launch { pollLoop(profile, isWidgetProfile = profile.id == active?.id, alerts = alerts) }
+        }
+    }
+
+    private suspend fun pollLoop(profile: NightscoutProfile, isWidgetProfile: Boolean, alerts: Boolean) {
+        var readingTimes: List<Long> = emptyList()
+        while (currentCoroutineContext().isActive) {
+            readingTimes = pollOnce(profile, isWidgetProfile, alerts) ?: readingTimes
+            delay(RefreshCadence.effectiveSeconds(profile, readingTimes) * 1000L)
+        }
+    }
+
+    /** Fetches one profile; returns the reading timestamps seen (for cadence detection), or null on failure. */
+    private suspend fun pollOnce(profile: NightscoutProfile, isWidgetProfile: Boolean, alerts: Boolean): List<Long>? =
+        coroutineScope {
+            val now = System.currentTimeMillis()
+            val entryResult = async { repository.getCurrentEntry(profile.id) }
+            val thresholdsResult = async { repository.getThresholds(profile.id) }
+            val historyResult = async {
+                if (isWidgetProfile) repository.getHistorySince(profile.id, now - GRAPH_WINDOW_MS)
+                else repository.getHistory(profile.id, count = RefreshCadence.SAMPLE_SIZE)
+            }
+            val entry = entryResult.await().getOrNull() ?: return@coroutineScope null
+            val thresholds = thresholdsResult.await().getOrNull()
+            val history = historyResult.await().getOrNull().orEmpty().sortedBy { it.dateMs }
+
+            if (alerts && profile.alertsEnabled && thresholds != null) {
+                monitor.checkProfile(profile, entry, thresholds)
+            }
+            if (isWidgetProfile && thresholds != null) {
+                snapshotStore.save(
+                    WidgetSnapshot(
+                        profileId = profile.id,
+                        displayName = profile.displayName,
+                        icon = profile.icon,
+                        unit = profile.unit,
+                        latest = entry,
+                        history = history,
+                        thresholds = thresholds,
+                        fetchedAtMs = now,
+                    )
+                )
+                GlucoseWidget.refreshAll(this@GlucoseMonitorService)
+            }
+            (history.map { it.dateMs } + entry.dateMs).distinct()
+        }
 
     private fun createChannel() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

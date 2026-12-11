@@ -1,6 +1,8 @@
 package de.autosugar.car
 
 import android.content.Context
+import de.autosugar.data.model.GlucoseEntry
+import de.autosugar.data.model.GlucoseThresholds
 import de.autosugar.data.model.NightscoutProfile
 import de.autosugar.data.repository.NightscoutRepository
 import kotlinx.coroutines.async
@@ -45,10 +47,17 @@ class BackgroundAlertMonitor(
 
         val entry = entryResult.await().getOrNull() ?: return@coroutineScope
         val thresholds = thresholdsResult.await().getOrNull() ?: return@coroutineScope
+        checkProfile(profile, entry, thresholds)
+    }
 
+    /**
+     * Alerts on an already-fetched reading, so the always-on monitor can use one fetch for both
+     * the widget and the alerts.
+     */
+    fun checkProfile(profile: NightscoutProfile, entry: GlucoseEntry, thresholds: GlucoseThresholds) {
         val sgv = entry.sgv
         val now = System.currentTimeMillis()
-        if (now - entry.dateMs > staleAfterMs) return@coroutineScope
+        if (now - entry.dateMs > staleAfterMs) return
 
         // Only the bounds this user's own Nightscout reported. A source whose Nightscout defines
         // no thresholds is never notified on, rather than being measured against a default

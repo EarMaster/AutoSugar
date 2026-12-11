@@ -55,9 +55,9 @@
 
     <!-- المراقبة في الخلفية -->
     <string name="notif_channel_monitor_name">المراقبة</string>
-    <string name="notif_channel_monitor_desc">إشعار حالة صامت يظهر أثناء مراقبة الجلوكوز في السيارة</string>
+    <string name="notif_channel_monitor_desc">إشعار حالة صامت يظهر أثناء تحديث AutoSugar لقراءات الجلوكوز</string>
     <string name="notif_monitor_title">جارٍ مراقبة الجلوكوز</string>
-    <string name="notif_monitor_text">تبقى التنبيهات نشطة طالما كان Android Auto متصلاً</string>
+    <string name="notif_monitor_text">يبقي الأداة وتنبيهات السيارة محدّثة</string>
     <string name="notif_title_monitoring_stopped">توقفت مراقبة الجلوكوز</string>
     <string name="notif_text_monitoring_stopped">افتح AutoSugar على شاشة السيارة لاستئناف التنبيهات</string>
 

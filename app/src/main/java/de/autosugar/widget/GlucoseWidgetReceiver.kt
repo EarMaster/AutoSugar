@@ -20,5 +20,6 @@ class GlucoseWidgetReceiver : GlanceAppWidgetReceiver() {
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
         WidgetRefreshWorker.cancel(context)
+        GlucoseMonitorService.reevaluate(context)
     }
 }

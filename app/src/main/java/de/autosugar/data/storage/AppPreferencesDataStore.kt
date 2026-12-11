@@ -3,6 +3,7 @@ package de.autosugar.data.storage
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -18,6 +19,7 @@ private val Context.appPrefsDataStore: DataStore<Preferences> by preferencesData
 
 private val REFRESH_INTERVAL_KEY = intPreferencesKey("refresh_interval_seconds")
 private val ACTIVE_PROFILE_ID_KEY = stringPreferencesKey("active_profile_id")
+private val AUTO_START_KEY = booleanPreferencesKey("auto_start_with_android_auto")
 
 @Singleton
 class AppPreferencesDataStore @Inject constructor(
@@ -38,6 +40,17 @@ class AppPreferencesDataStore @Inject constructor(
         context.appPrefsDataStore.edit { prefs ->
             if (id == null) prefs.remove(ACTIVE_PROFILE_ID_KEY) else prefs[ACTIVE_PROFILE_ID_KEY] = id
         }
+    }
+
+    /**
+     * *Start automatically when Android Auto connects.* Only matters without a widget: it keeps
+     * the monitor running so it notices the car connecting. Off by default.
+     */
+    val autoStartWithAndroidAuto: Flow<Boolean> = context.appPrefsDataStore.data
+        .map { prefs -> prefs[AUTO_START_KEY] ?: false }
+
+    suspend fun setAutoStartWithAndroidAuto(enabled: Boolean) {
+        context.appPrefsDataStore.edit { prefs -> prefs[AUTO_START_KEY] = enabled }
     }
 
     /** The raw app-wide interval from before per-profile intervals, or `null` if none is stored. */

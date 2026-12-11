@@ -55,9 +55,9 @@
 
     <!-- Monitorización en segundo plano -->
     <string name="notif_channel_monitor_name">Monitorización</string>
-    <string name="notif_channel_monitor_desc">Notificación de estado silenciosa mientras se monitoriza la glucosa en el coche</string>
+    <string name="notif_channel_monitor_desc">Notificación de estado silenciosa mientras AutoSugar mantiene la glucosa actualizada</string>
     <string name="notif_monitor_title">Monitorizando la glucosa</string>
-    <string name="notif_monitor_text">Las alertas siguen activas mientras Android Auto esté conectado</string>
+    <string name="notif_monitor_text">Mantiene actualizados tu widget y las alertas del coche</string>
     <string name="notif_title_monitoring_stopped">Monitorización de glucosa detenida</string>
     <string name="notif_text_monitoring_stopped">Abre AutoSugar en la pantalla del coche para reanudar las alertas</string>
 

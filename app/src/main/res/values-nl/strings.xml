@@ -55,9 +55,9 @@
 
     <!-- Bewaking op de achtergrond -->
     <string name="notif_channel_monitor_name">Bewaking</string>
-    <string name="notif_channel_monitor_desc">Stille statusmelding zolang de glucose in de auto wordt bewaakt</string>
+    <string name="notif_channel_monitor_desc">Stille statusmelding zolang AutoSugar de glucosewaarden actueel houdt</string>
     <string name="notif_monitor_title">Glucose wordt bewaakt</string>
-    <string name="notif_monitor_text">Meldingen blijven actief zolang Android Auto verbonden is</string>
+    <string name="notif_monitor_text">Houdt je widget en meldingen in de auto actueel</string>
     <string name="notif_title_monitoring_stopped">Glucosebewaking gestopt</string>
     <string name="notif_text_monitoring_stopped">Open AutoSugar op het autoscherm om meldingen te hervatten</string>
 

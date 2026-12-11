@@ -55,9 +55,9 @@
 
     <!-- 后台监测 -->
     <string name="notif_channel_monitor_name">监测</string>
-    <string name="notif_channel_monitor_desc">在车内监测血糖期间显示的无声状态通知</string>
+    <string name="notif_channel_monitor_desc">AutoSugar 保持血糖读数最新期间显示的无声状态通知</string>
     <string name="notif_monitor_title">正在监测血糖</string>
-    <string name="notif_monitor_text">Android Auto 连接期间提醒保持启用</string>
+    <string name="notif_monitor_text">正在保持小部件和车内提醒为最新</string>
     <string name="notif_title_monitoring_stopped">血糖监测已停止</string>
     <string name="notif_text_monitoring_stopped">请在车机屏幕上打开 AutoSugar 以恢复提醒</string>
 
