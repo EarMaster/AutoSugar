@@ -596,6 +596,39 @@ class NightscoutRepositoryTest {
 
     // endregion
 
+    // region getHistorySince
+
+    @Test
+    fun `getHistorySince passes the window start and sorts ascending`() = runTest {
+        every { mockDataStore.profilesFlow } returns flowOf(listOf(profile))
+        every { mockFactory.get(any()) } returns mockApi
+        coEvery { mockApi.getEntriesSince(any(), any(), any()) } returns listOf(
+            EntryDto(sgv = 130.0, direction = "Flat", date = 3_000L, dateString = null, delta = null),
+            EntryDto(sgv = 110.0, direction = "Flat", date = 2_000L, dateString = null, delta = null),
+        )
+
+        val result = repository.getHistorySince("test-id", sinceMs = 1_000L).getOrThrow()
+
+        assertEquals(listOf(2_000L, 3_000L), result.map { it.dateMs })
+        coVerify { mockApi.getEntriesSince("secret", 1_000L, 400) }
+    }
+
+    @Test
+    fun `getHistorySince drops non-sgv records`() = runTest {
+        every { mockDataStore.profilesFlow } returns flowOf(listOf(profile))
+        every { mockFactory.get(any()) } returns mockApi
+        coEvery { mockApi.getEntriesSince(any(), any(), any()) } returns listOf(
+            EntryDto(sgv = null, direction = null, date = 2_500L, dateString = null, delta = null),
+            EntryDto(sgv = 110.0, direction = "Flat", date = 2_000L, dateString = null, delta = null),
+        )
+
+        val result = repository.getHistorySince("test-id", sinceMs = 1_000L).getOrThrow()
+
+        assertEquals(listOf(110.0), result.map { it.sgv })
+    }
+
+    // endregion
+
     // region resolveActiveProfile
 
     private val second = profile.copy(id = "second-id", displayName = "Second")

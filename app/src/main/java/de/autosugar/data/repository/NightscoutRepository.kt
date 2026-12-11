@@ -152,6 +152,27 @@ class NightscoutRepository @Inject constructor(
             }
     }
 
+    /** Readings from [sinceMs] on, sgv records only, oldest first — e.g. the widget's 3-hour graph. */
+    suspend fun getHistorySince(profileId: String, sinceMs: Long): Result<List<GlucoseEntry>> = runCatching {
+        val profiles = dataStore.profilesFlow.first()
+        val profile = profiles.find { it.id == profileId }
+            ?: error("Profile $profileId not found")
+
+        val api = apiFactory.get(profile.baseUrl)
+        api.getEntriesSince(token = profile.apiToken.ifBlank { null }, sinceMs = sinceMs, count = 400)
+            .filter { it.sgv != null }
+            .map { dto ->
+                GlucoseEntry(
+                    sgv = dto.sgv!!,
+                    direction = dto.direction ?: "NOT COMPUTABLE",
+                    dateIso = isoDate(dto.dateString, dto.date),
+                    delta = dto.delta,
+                    dateMs = dto.date,
+                )
+            }
+            .sortedBy { it.dateMs }
+    }
+
     /**
      * Returns true if the token grants more than read-only access.
      * Returns false for blank tokens (public instances) or when the server does not return
