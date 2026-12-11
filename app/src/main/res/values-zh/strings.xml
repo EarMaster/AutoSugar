@@ -80,4 +80,11 @@
     <string name="error_invalid_url">必须以 http:// 或 https:// 开头</string>
     <string name="warning_token_overpowered">此令牌具有写入权限。AutoSugar 仅需要读取访问权限——建议使用只读令牌以提高安全性。</string>
     <string name="warning_cleartext_url">未加密——仅可在受信任的网络或 VPN 上使用</string>
+
+    <!-- Widget -->
+    <string name="widget_description">一眼查看当前血糖</string>
+    <string name="widget_not_set_up">AutoSugar 尚未设置</string>
+    <string name="widget_tap_to_start">点按以开始</string>
+    <string name="widget_loading">正在加载…</string>
+    <string name="widget_stale">已过时 · %1$s</string>
 </resources>

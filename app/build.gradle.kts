@@ -79,6 +79,11 @@ dependencies {
     // Android Auto
     implementation(libs.car.app)
 
+    // Home-screen / Android Auto widget
+    implementation(libs.glance.appwidget)
+    implementation(libs.glance.material3)
+    implementation(libs.work.runtime)
+
     // Compose
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

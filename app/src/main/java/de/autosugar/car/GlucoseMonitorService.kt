@@ -50,6 +50,11 @@ class GlucoseMonitorService : Service() {
         private const val CHANNEL_ID = "glucose_monitor"
         private const val ONGOING_NOTIF_ID = 1
 
+        /** True while the service runs in this process; read by the widget to offer "Tap to start". */
+        @Volatile
+        var isRunning: Boolean = false
+            private set
+
         /**
          * Starts the monitor, returning whether it was accepted. Android 12+ rejects
          * foreground-service starts it considers to come from the background, so callers are
@@ -93,6 +98,7 @@ class GlucoseMonitorService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        isRunning = true
         // First thing, before anything that could throw or block: the system kills the process if a
         // service started with startForegroundService() has not posted its notification within ~5s.
         ServiceCompat.startForeground(
@@ -128,6 +134,7 @@ class GlucoseMonitorService : Service() {
     }
 
     override fun onDestroy() {
+        isRunning = false
         if (monitoring) carConnection.type.removeObserver(connectionObserver)
         scope.cancel()
         super.onDestroy()

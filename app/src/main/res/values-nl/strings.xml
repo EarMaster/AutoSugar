@@ -80,4 +80,11 @@
     <string name="error_invalid_url">Moet beginnen met http:// of https://</string>
     <string name="warning_token_overpowered">Dit token heeft schrijfrechten. AutoSugar heeft alleen leestoegang nodig — een alleen-lezen token wordt aanbevolen voor betere beveiliging.</string>
     <string name="warning_cleartext_url">Niet versleuteld — alleen gebruiken op een vertrouwd netwerk of VPN</string>
+
+    <!-- Widget -->
+    <string name="widget_description">Je huidige glucosewaarde in één oogopslag</string>
+    <string name="widget_not_set_up">AutoSugar is nog niet ingesteld</string>
+    <string name="widget_tap_to_start">Tik om te starten</string>
+    <string name="widget_loading">Laden…</string>
+    <string name="widget_stale">Verouderd · %1$s</string>
 </resources>
