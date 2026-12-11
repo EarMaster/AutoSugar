@@ -1,7 +1,7 @@
 # ADR 003: Alert Monitoring Outlives the Car Session
 
 ## Status
-Accepted
+Accepted — the service lifetime (decision 2) is superseded by ADR 004.
 
 ## Context
 Glucose alerts only ever appeared while AutoSugar was the app currently on the car screen — which

@@ -10,8 +10,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Funding links (Liberapay and Buy Me a Coffee) on the repository's Sponsor button
 - Docs: design for a glucose home-screen widget that Android Auto will show next to the map once Google ships widget support
 
+- Home-screen widget showing the last active profile's reading, built so Android Auto can show it next to the map once Google enables phone widgets there; tapping it with Android Auto connected brings AutoSugar to the front on the car screen
+- Setting "Start automatically when Android Auto connects", so alerts begin without opening AutoSugar in the car
+- Refresh interval per profile, with an *Automatic* option that follows the sensor's own cadence
+
 ### Changed
 
+- Monitoring now runs whenever a widget is placed or the auto-start setting is on (silent ongoing notification); alerts still fire only while Android Auto is connected
+- The glucose graph is redrawn with every new reading instead of at most every five minutes
+- The app-wide refresh interval moved into each profile; a value you changed is kept, the default becomes *Automatic*
 - Docs: ADR 001 corrected — AutoSugar runs full screen in Android Auto and never beside the map, and the IoT category does not keep it active in the background
 
 ## [1.2.12] - 2026-09-30

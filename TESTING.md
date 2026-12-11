@@ -86,3 +86,24 @@ you are looking at it.
 Note that Android 15+ caps a `dataSync` foreground service at six hours per 24-hour window. On
 timeout the app posts a "glucose monitoring stopped" alert and stops the service; reopening
 AutoSugar on the car screen starts it again.
+
+## Verifying the widget and auto-start
+
+These depend on platform behaviour that unit tests cannot cover (ADR 004). Use a phone with
+Android 15 or newer.
+
+1. **Widget placement starts monitoring.** Add the AutoSugar widget to the home screen. Expected:
+   the silent "Monitoring glucose" notification appears and the widget shows a reading within a
+   minute. If the start is refused, the widget shows "Tap to start", and one tap starts it.
+2. **Layouts.** Resize the widget between 2×2 and 4×2: the wide layout adds the graph. Check light
+   and dark theme. With no enabled profile it reads "AutoSugar isn't set up yet".
+3. **Reboot.** With a widget placed, reboot the phone. Expected: monitoring resumes on its own. With
+   only the auto-start setting on (no widget), a refused start shows "Automatic start paused —
+   Tap to resume".
+4. **App update.** Install a new debug build over the old one (`adb install -r`). Expected: as after
+   a reboot.
+5. **Screen off, car connected.** Connect the DHU (or a car), lock the phone screen, and let a
+   reading cross an alert threshold. Expected: the alert still arrives.
+6. **Auto-start without widget.** Remove all widgets, turn on *Start automatically when Android
+   Auto connects*, connect the DHU without opening AutoSugar. Expected: alerts fire.
+
