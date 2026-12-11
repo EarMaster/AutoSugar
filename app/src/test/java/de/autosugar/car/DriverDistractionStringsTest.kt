@@ -86,6 +86,39 @@ class DriverDistractionStringsTest {
         }
     }
 
+    /**
+     * The widget is rendered inside Android Auto too, so its status strings follow the same rule
+     * as the car screen: state status, never point the driver at the phone (IT-1/VI-1, ADR 002).
+     */
+    @Test
+    fun widgetStatusStrings_neverMentionThePhone() {
+        val phoneWords = mapOf(
+            "values" to listOf("phone"),
+            "values-de" to listOf("handy", "telefon", "smartphone"),
+            "values-es" to listOf("teléfono", "móvil"),
+            "values-fr" to listOf("téléphone", "portable"),
+            "values-it" to listOf("telefono", "cellulare"),
+            "values-nl" to listOf("telefoon", "mobiel"),
+            "values-pt" to listOf("telemóvel", "telefone"),
+            "values-ja" to listOf("スマートフォン", "電話"),
+            "values-zh" to listOf("手机", "电话"),
+            "values-ar" to listOf("هاتف", "الجوال"),
+            "values-hi" to listOf("फ़ोन", "फोन"),
+        )
+        val widgetKeys = listOf("widget_not_set_up", "widget_tap_to_start", "widget_loading", "widget_stale")
+        assertTrue("phone words missing for a locale", phoneWords.keys == localeQualifiers.toSet())
+        localeQualifiers.forEach { qualifier ->
+            val strings = strings(qualifier)
+            widgetKeys.forEach { key ->
+                val text = strings[key]
+                assertTrue("$qualifier/strings.xml is missing $key", text != null)
+                phoneWords.getValue(qualifier).forEach { word ->
+                    assertTrue("$qualifier/$key mentions the phone: $text", !text!!.contains(word, ignoreCase = true))
+                }
+            }
+        }
+    }
+
     /** The rejected string must be gone everywhere, not just in the default locale. */
     @Test
     fun theRejectedNoProfilesStringIsGone() {
