@@ -31,6 +31,29 @@ object RefreshCadence {
     fun effectiveSeconds(profile: NightscoutProfile, readingTimesMs: List<Long>): Int =
         profile.refreshIntervalSeconds ?: detectSeconds(readingTimesMs) ?: MIN_AUTO_SECONDS
 
+    /** Poll this long after the next reading is expected, so it has reached Nightscout. */
+    private const val PHASE_OFFSET_MS = 10_000L
+    private const val MIN_PHASED_DELAY_MS = 15_000L
+
+    /**
+     * How long to wait before polling [profile] again.
+     *
+     * A fixed interval is used as set. *Automatic* aims at the next expected reading —
+     * newest reading + cadence + a short offset — instead of `now + cadence`, which would pick a
+     * reading up as much as a whole cadence late (minutes, for a 5-minute sensor). Once a reading
+     * is overdue it is polled every [MIN_AUTO_SECONDS] until it arrives.
+     */
+    fun nextDelayMs(profile: NightscoutProfile, readingTimesMs: List<Long>, nowMs: Long): Long {
+        val cadenceMs = effectiveSeconds(profile, readingTimesMs) * 1000L
+        if (profile.refreshIntervalSeconds != null) return cadenceMs
+        val newest = readingTimesMs.maxOrNull() ?: return cadenceMs
+        val delay = newest + cadenceMs + PHASE_OFFSET_MS - nowMs
+        return when {
+            nowMs - newest > cadenceMs + PHASE_OFFSET_MS -> MIN_AUTO_SECONDS * 1000L
+            else -> delay.coerceIn(MIN_PHASED_DELAY_MS, cadenceMs)
+        }
+    }
+
     /**
      * Interval for a loop that checks several profiles without per-profile history: the fastest
      * of them, an Automatic profile counting as [MIN_AUTO_SECONDS].

@@ -119,16 +119,17 @@ class GlucoseScreen(
             }
         }
 
-        // Each pass waits as long as the active profile's own interval: its fixed value, or the
-        // cadence detected from its readings (Automatic). Re-read every pass, so a profile switch
-        // or an edit on the phone takes effect without restarting the loop.
+        // Each pass waits per the active profile's own interval: its fixed value, or — Automatic —
+        // until just after its next expected reading (RefreshCadence.nextDelayMs). Re-read every
+        // pass, so a profile switch or an edit on the phone takes effect without a restart.
         pollingJob = lifecycleScope.launch {
             while (isActive) {
                 fetch()
                 val profile = profiles.find { it.id == activeProfileId }
-                val seconds = profile?.let { RefreshCadence.effectiveSeconds(it, history.map { e -> e.dateMs }) }
-                    ?: RefreshCadence.MIN_AUTO_SECONDS
-                delay(seconds * 1000L)
+                val times = history.map { it.dateMs } + listOfNotNull(entry?.dateMs)
+                val delayMs = profile?.let { RefreshCadence.nextDelayMs(it, times, System.currentTimeMillis()) }
+                    ?: (RefreshCadence.MIN_AUTO_SECONDS * 1000L)
+                delay(delayMs)
             }
         }
     }

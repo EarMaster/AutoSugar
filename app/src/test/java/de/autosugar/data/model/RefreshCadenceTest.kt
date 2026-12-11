@@ -85,4 +85,41 @@ class RefreshCadenceTest {
     fun `loopSeconds of no profiles is 60`() {
         assertEquals(60, RefreshCadence.loopSeconds(emptyList()))
     }
+
+    // nextDelayMs — aim the next poll at the next expected reading, not at now + cadence.
+
+    private val fiveMin = series(12, 300_000L)
+    private val latest = fiveMin.last()
+
+    @Test
+    fun `automatic waits until just after the next expected reading`() {
+        assertEquals(280_000L, RefreshCadence.nextDelayMs(profile, fiveMin, nowMs = latest + 30_000L))
+    }
+
+    @Test
+    fun `a reading that just arrived waits one cadence`() {
+        assertEquals(300_000L, RefreshCadence.nextDelayMs(profile, fiveMin, nowMs = latest))
+    }
+
+    @Test
+    fun `a reading that is almost due waits at least 15 seconds`() {
+        assertEquals(15_000L, RefreshCadence.nextDelayMs(profile, fiveMin, nowMs = latest + 295_000L))
+    }
+
+    @Test
+    fun `an overdue reading is polled every minute`() {
+        assertEquals(60_000L, RefreshCadence.nextDelayMs(profile, fiveMin, nowMs = latest + 420_000L))
+    }
+
+    @Test
+    fun `a fixed interval ignores the reading phase`() {
+        val fixed = profile.copy(refreshIntervalSeconds = 120)
+        assertEquals(120_000L, RefreshCadence.nextDelayMs(fixed, fiveMin, nowMs = latest + 30_000L))
+    }
+
+    @Test
+    fun `no readings poll after a minute`() {
+        assertEquals(60_000L, RefreshCadence.nextDelayMs(profile, emptyList(), nowMs = 1_000L))
+    }
 }
+

@@ -276,7 +276,7 @@ class GlucoseMonitorService : Service() {
         var readingTimes: List<Long> = emptyList()
         while (currentCoroutineContext().isActive) {
             readingTimes = pollOnce(profile, isWidgetProfile, alerts) ?: readingTimes
-            delay(RefreshCadence.effectiveSeconds(profile, readingTimes) * 1000L)
+            delay(RefreshCadence.nextDelayMs(profile, readingTimes, System.currentTimeMillis()))
         }
     }
 
