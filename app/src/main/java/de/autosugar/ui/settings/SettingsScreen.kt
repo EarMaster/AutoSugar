@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,10 +59,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import de.autosugar.BuildConfig
 import de.autosugar.R
 import de.autosugar.car.GlucoseAlertManager
+import de.autosugar.car.GlucoseMonitorService
+import de.autosugar.car.MonitorStarter
 import de.autosugar.data.model.NightscoutProfile
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
-// Items before the profile list in the LazyColumn (RefreshSection + Divider), plus the
+// Items before the profile list in the LazyColumn (AutoStartSection + Divider), plus the
 // alerts-blocked banner when it is showing. Drag-and-drop maps list indices to profile
 // indices through this, so it has to follow the banner.
 private const val HEADER_COUNT = 2
@@ -74,6 +78,8 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val profiles by viewModel.profiles.collectAsState()
+    val autoStart by viewModel.autoStartWithAndroidAuto.collectAsState()
+    val autoStartScope = rememberCoroutineScope()
 
     val lazyListState = rememberLazyListState()
     val localProfiles = remember { mutableStateListOf<NightscoutProfile>() }
@@ -179,6 +185,21 @@ fun SettingsScreen(
                         AlertsBlockedBanner(onOpenSettings = { openNotificationSettings(context) })
                     }
                 }
+                item {
+                    AutoStartSection(
+                        checked = autoStart,
+                        onCheckedChange = { enabled ->
+                            autoStartScope.launch {
+                                viewModel.setAutoStartWithAndroidAuto(enabled).join()
+                                // Turning it on starts monitoring now; turning it off lets a running
+                                // monitor decide whether it is still needed (a widget may keep it).
+                                if (enabled) MonitorStarter.startIfWanted(context)
+                                else GlucoseMonitorService.reevaluate(context)
+                            }
+                        },
+                    )
+                }
+                item { HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp)) }
                 if (localProfiles.isEmpty()) {
                     item {
                         Box(
@@ -374,5 +395,24 @@ private class DragDropState(
     fun onDragEnd() {
         draggingIndex = null
         dragOffset = 0f
+    }
+}
+
+@Composable
+private fun AutoStartSection(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.label_auto_start), style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = stringResource(R.string.label_auto_start_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

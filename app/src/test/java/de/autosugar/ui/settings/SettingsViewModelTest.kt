@@ -46,6 +46,7 @@ class SettingsViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         every { mockRepository.profilesFlow } returns flowOf(listOf(profile1, profile2))
+        every { mockAppPrefs.autoStartWithAndroidAuto } returns flowOf(false)
         viewModel = SettingsViewModel(mockRepository, mockAppPrefs)
     }
 
@@ -100,5 +101,21 @@ class SettingsViewModelTest {
 
         assertEquals(reordered, orderedSlot.captured)
         coVerify(exactly = 1) { mockRepository.saveAll(reordered) }
+    }
+
+    @Test
+    fun `auto start defaults to off`() = runTest {
+        backgroundScope.launch { viewModel.autoStartWithAndroidAuto.collect {} }
+        advanceUntilIdle()
+        assertEquals(false, viewModel.autoStartWithAndroidAuto.value)
+    }
+
+    @Test
+    fun `toggling auto start persists the setting`() = runTest {
+        coJustRun { mockAppPrefs.setAutoStartWithAndroidAuto(any()) }
+
+        viewModel.setAutoStartWithAndroidAuto(true).join()
+
+        coVerify(exactly = 1) { mockAppPrefs.setAutoStartWithAndroidAuto(true) }
     }
 }

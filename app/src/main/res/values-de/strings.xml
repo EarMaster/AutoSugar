@@ -87,4 +87,10 @@
     <string name="widget_tap_to_start">Tippen zum Starten</string>
     <string name="widget_loading">Wird geladen …</string>
     <string name="widget_stale">Veraltet · %1$s</string>
+
+    <!-- Auto-start -->
+    <string name="label_auto_start">Automatisch starten, wenn Android Auto verbindet</string>
+    <string name="label_auto_start_desc">Nur ohne Widget nötig. Zeigt dauerhaft eine stille Benachrichtigung auf dem Handy.</string>
+    <string name="notif_auto_start_paused_title">Automatischer Start pausiert</string>
+    <string name="notif_auto_start_paused_text">Zum Fortsetzen tippen</string>
 </resources>

@@ -87,4 +87,10 @@
     <string name="widget_tap_to_start">Tocca per avviare</string>
     <string name="widget_loading">Caricamento…</string>
     <string name="widget_stale">Non aggiornato · %1$s</string>
+
+    <!-- Auto-start -->
+    <string name="label_auto_start">Avvia automaticamente quando Android Auto si connette</string>
+    <string name="label_auto_start_desc">Serve solo senza widget. Mantiene una notifica silenziosa sul telefono.</string>
+    <string name="notif_auto_start_paused_title">Avvio automatico in pausa</string>
+    <string name="notif_auto_start_paused_text">Tocca per riprendere</string>
 </resources>

@@ -87,4 +87,10 @@
     <string name="widget_tap_to_start">タップして開始</string>
     <string name="widget_loading">読み込み中…</string>
     <string name="widget_stale">古いデータ · %1$s</string>
+
+    <!-- Auto-start -->
+    <string name="label_auto_start">Android Auto 接続時に自動で開始</string>
+    <string name="label_auto_start_desc">ウィジェットがない場合のみ必要です。スマートフォンにサイレント通知が表示され続けます。</string>
+    <string name="notif_auto_start_paused_title">自動開始を一時停止中</string>
+    <string name="notif_auto_start_paused_text">タップして再開</string>
 </resources>

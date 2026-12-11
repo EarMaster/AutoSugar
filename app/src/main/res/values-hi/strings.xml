@@ -87,4 +87,10 @@
     <string name="widget_tap_to_start">शुरू करने के लिए टैप करें</string>
     <string name="widget_loading">लोड हो रहा है…</string>
     <string name="widget_stale">पुराना · %1$s</string>
+
+    <!-- Auto-start -->
+    <string name="label_auto_start">Android Auto कनेक्ट होने पर अपने आप शुरू करें</string>
+    <string name="label_auto_start_desc">केवल विजेट के बिना ज़रूरी। आपके फ़ोन पर एक मूक सूचना बनी रहती है।</string>
+    <string name="notif_auto_start_paused_title">स्वचालित शुरुआत रुकी हुई है</string>
+    <string name="notif_auto_start_paused_text">फिर से शुरू करने के लिए टैप करें</string>
 </resources>

@@ -87,4 +87,10 @@
     <string name="widget_tap_to_start">Tik om te starten</string>
     <string name="widget_loading">Laden…</string>
     <string name="widget_stale">Verouderd · %1$s</string>
+
+    <!-- Auto-start -->
+    <string name="label_auto_start">Automatisch starten als Android Auto verbindt</string>
+    <string name="label_auto_start_desc">Alleen nodig zonder widget. Houdt een stille melding op je telefoon.</string>
+    <string name="notif_auto_start_paused_title">Automatisch starten gepauzeerd</string>
+    <string name="notif_auto_start_paused_text">Tik om te hervatten</string>
 </resources>

@@ -4,6 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.lifecycleScope
+import de.autosugar.car.MonitorStarter
+import kotlinx.coroutines.launch
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -21,6 +24,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The app is in the foreground here, so a refused background start (after a reboot or an
+        // update) is caught up as soon as the user opens AutoSugar.
+        lifecycleScope.launch { MonitorStarter.startIfWanted(this@MainActivity) }
         enableEdgeToEdge()
         setContent {
             AutoSugarTheme {
