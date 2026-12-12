@@ -55,9 +55,9 @@
 
     <!-- 后台监测 -->
     <string name="notif_channel_monitor_name">监测</string>
-    <string name="notif_channel_monitor_desc">在车内监测血糖期间显示的无声状态通知</string>
+    <string name="notif_channel_monitor_desc">AutoSugar 保持血糖读数最新期间显示的无声状态通知</string>
     <string name="notif_monitor_title">正在监测血糖</string>
-    <string name="notif_monitor_text">Android Auto 连接期间提醒保持启用</string>
+    <string name="notif_monitor_text">正在保持小部件和车内提醒为最新</string>
     <string name="notif_title_monitoring_stopped">血糖监测已停止</string>
     <string name="notif_text_monitoring_stopped">请在车机屏幕上打开 AutoSugar 以恢复提醒</string>
 
@@ -74,8 +74,23 @@
     <string name="label_refresh_1min">1 分钟</string>
     <string name="label_refresh_2min">2 分钟</string>
     <string name="label_refresh_5min">5 分钟</string>
+    <string name="label_refresh_automatic">自动</string>
+    <string name="label_refresh_detected">检测到：每 %1$d 秒</string>
     <string name="label_app_version">版本 %s</string>
     <string name="error_invalid_url">必须以 http:// 或 https:// 开头</string>
     <string name="warning_token_overpowered">此令牌具有写入权限。AutoSugar 仅需要读取访问权限——建议使用只读令牌以提高安全性。</string>
     <string name="warning_cleartext_url">未加密——仅可在受信任的网络或 VPN 上使用</string>
+
+    <!-- Widget -->
+    <string name="widget_description">一眼查看当前血糖</string>
+    <string name="widget_not_set_up">AutoSugar 尚未设置</string>
+    <string name="widget_tap_to_start">点按以开始</string>
+    <string name="widget_loading">正在加载…</string>
+    <string name="widget_stale">已过时 · %1$s</string>
+
+    <!-- Auto-start -->
+    <string name="label_auto_start">Android Auto 连接时自动启动</string>
+    <string name="label_auto_start_desc">仅在没有小部件时需要。手机上会保留一条无声通知。</string>
+    <string name="notif_auto_start_paused_title">自动启动已暂停</string>
+    <string name="notif_auto_start_paused_text">点按以继续</string>
 </resources>

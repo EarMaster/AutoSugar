@@ -62,10 +62,24 @@ internal fun glucoseGraphIcon(
     bgTargetTop: Float,
     bgLow: Int,
     bgHigh: Int,
-): CarIcon {
+): CarIcon = CarIcon.Builder(
+    IconCompat.createWithBitmap(glucoseGraphBitmap(entries, unit, bgTargetBottom, bgTargetTop, bgLow, bgHigh))
+).build()
+
+/** The graph as a plain bitmap, shared by the car screen ([glucoseGraphIcon]) and the widget. */
+internal fun glucoseGraphBitmap(
+    entries: List<GlucoseEntry>,
+    unit: GlucoseUnit,
+    bgTargetBottom: Float,
+    bgTargetTop: Float,
+    bgLow: Int,
+    bgHigh: Int,
+    width: Int = 600,
+    height: Int = 400,
+): Bitmap {
     val colorOf = { sgv: Double -> glucoseColor(sgv, bgLow, bgHigh) }
-    val w = 600
-    val h = 400
+    val w = width
+    val h = height
     val pad = 16f
     val plotW = w - 2 * pad
     val plotH = h - 2 * pad
@@ -129,7 +143,7 @@ internal fun glucoseGraphIcon(
     drawColorCodedLine(canvas, entries, ::xOf, ::yOf, colorOf)
     drawNewestDot(canvas, entries, ::xOf, ::yOf, colorOf)
 
-    return CarIcon.Builder(IconCompat.createWithBitmap(bmp)).build()
+    return bmp
 }
 
 private fun drawTimeLabelsAndDropPins(

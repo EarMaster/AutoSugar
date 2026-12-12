@@ -55,6 +55,20 @@ class ProfileSerializerTest {
     }
 
     @Test
+    fun `round-trip preserves a fixed refresh interval`() {
+        val fixed = profile.copy(refreshIntervalSeconds = 120)
+        val result = serializer.fromJson(serializer.toJson(listOf(fixed)))
+        assertEquals(120, result[0].refreshIntervalSeconds)
+    }
+
+    @Test
+    fun `profiles stored before the refresh interval field default to automatic`() {
+        val json = """[{"id":"x","displayName":"X","baseUrl":"http://x.test","apiToken":"","unit":"MG_DL","icon":"PERSON","enabled":true,"alertsEnabled":false}]"""
+        val result = serializer.fromJson(json)
+        assertEquals(null, result[0].refreshIntervalSeconds)
+    }
+
+    @Test
     fun `round-trip preserves mmol_L unit`() {
         val mmol = profile.copy(unit = GlucoseUnit.MMOL_L)
         val result = serializer.fromJson(serializer.toJson(listOf(mmol)))

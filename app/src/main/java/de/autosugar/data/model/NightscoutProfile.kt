@@ -41,4 +41,6 @@ data class NightscoutProfile(
      */
     val enabled: Boolean = true,
     val alertsEnabled: Boolean = false,
+    /** Polling interval in seconds; `null` means *Automatic* (see [RefreshCadence]). */
+    val refreshIntervalSeconds: Int? = null,
 )

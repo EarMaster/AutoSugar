@@ -55,9 +55,9 @@
 
     <!-- बैकग्राउंड निगरानी -->
     <string name="notif_channel_monitor_name">निगरानी</string>
-    <string name="notif_channel_monitor_desc">कार में ग्लूकोज़ की निगरानी के दौरान दिखने वाली मूक स्थिति सूचना</string>
+    <string name="notif_channel_monitor_desc">मूक स्थिति सूचना, जब तक AutoSugar ग्लूकोज़ रीडिंग अपडेट रखता है</string>
     <string name="notif_monitor_title">ग्लूकोज़ की निगरानी जारी</string>
-    <string name="notif_monitor_text">Android Auto कनेक्ट रहने तक अलर्ट सक्रिय रहते हैं</string>
+    <string name="notif_monitor_text">आपका विजेट और कार अलर्ट अपडेट रखता है</string>
     <string name="notif_title_monitoring_stopped">ग्लूकोज़ निगरानी बंद हुई</string>
     <string name="notif_text_monitoring_stopped">अलर्ट फिर से शुरू करने के लिए कार स्क्रीन पर AutoSugar खोलें</string>
 
@@ -74,8 +74,23 @@
     <string name="label_refresh_1min">1 मिनट</string>
     <string name="label_refresh_2min">2 मिनट</string>
     <string name="label_refresh_5min">5 मिनट</string>
+    <string name="label_refresh_automatic">स्वचालित</string>
+    <string name="label_refresh_detected">पता चला: हर %1$d सेकंड</string>
     <string name="label_app_version">संस्करण %s</string>
     <string name="error_invalid_url">http:// या https:// से शुरू होना चाहिए</string>
     <string name="warning_token_overpowered">इस टोकन में लिखने की अनुमतियाँ हैं। AutoSugar को केवल पढ़ने की पहुँच चाहिए — बेहतर सुरक्षा के लिए रीड-ओनली टोकन की अनुशंसा की जाती है।</string>
     <string name="warning_cleartext_url">असुरक्षित — केवल किसी विश्वसनीय नेटवर्क या VPN पर उपयोग करें</string>
+
+    <!-- Widget -->
+    <string name="widget_description">आपका मौजूदा ग्लूकोज़ एक नज़र में</string>
+    <string name="widget_not_set_up">AutoSugar अभी सेट अप नहीं है</string>
+    <string name="widget_tap_to_start">शुरू करने के लिए टैप करें</string>
+    <string name="widget_loading">लोड हो रहा है…</string>
+    <string name="widget_stale">पुराना · %1$s</string>
+
+    <!-- Auto-start -->
+    <string name="label_auto_start">Android Auto कनेक्ट होने पर अपने आप शुरू करें</string>
+    <string name="label_auto_start_desc">केवल विजेट के बिना ज़रूरी। आपके फ़ोन पर एक मूक सूचना बनी रहती है।</string>
+    <string name="notif_auto_start_paused_title">स्वचालित शुरुआत रुकी हुई है</string>
+    <string name="notif_auto_start_paused_text">फिर से शुरू करने के लिए टैप करें</string>
 </resources>

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import de.autosugar.data.model.GlucoseUnit
 import de.autosugar.data.model.NightscoutProfile
 import de.autosugar.data.model.ProfileIcon
+import de.autosugar.data.model.RefreshCadence
 import de.autosugar.data.repository.NightscoutRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,13 @@ class ProfileEditViewModel @Inject constructor(
     var unit = MutableStateFlow(GlucoseUnit.MG_DL)
     var icon = MutableStateFlow(ProfileIcon.PERSON)
     var alertsEnabled = MutableStateFlow(false)
+
+    /** `null` = Automatic; otherwise a fixed interval in seconds. */
+    var refreshIntervalSeconds = MutableStateFlow<Int?>(null)
+
+    private val _detectedIntervalSeconds = MutableStateFlow<Int?>(null)
+    /** What automatic detection found for the loaded profile, shown next to the Automatic option. */
+    val detectedIntervalSeconds: StateFlow<Int?> = _detectedIntervalSeconds.asStateFlow()
 
     private var editingId: String? = null
 
@@ -67,6 +75,10 @@ class ProfileEditViewModel @Inject constructor(
             icon.value = profile.icon
             editingEnabled = profile.enabled
             alertsEnabled.value = profile.alertsEnabled
+            refreshIntervalSeconds.value = profile.refreshIntervalSeconds
+            repository.getHistory(profile.id, count = RefreshCadence.SAMPLE_SIZE).onSuccess { history ->
+                _detectedIntervalSeconds.value = RefreshCadence.detectSeconds(history.map { it.dateMs })
+            }
         }
     }
 
@@ -126,5 +138,6 @@ class ProfileEditViewModel @Inject constructor(
         icon = icon.value,
         enabled = editingEnabled,
         alertsEnabled = alertsEnabled.value,
+        refreshIntervalSeconds = refreshIntervalSeconds.value,
     )
 }

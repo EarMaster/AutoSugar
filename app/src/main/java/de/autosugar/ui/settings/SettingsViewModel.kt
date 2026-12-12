@@ -9,6 +9,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -21,8 +22,12 @@ class SettingsViewModel @Inject constructor(
     val profiles: StateFlow<List<NightscoutProfile>> = repository.profilesFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val refreshIntervalSeconds: StateFlow<Int> = appPrefs.refreshIntervalSeconds
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 60)
+    val autoStartWithAndroidAuto: StateFlow<Boolean> = appPrefs.autoStartWithAndroidAuto
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** Persists *Start automatically when Android Auto connects*; the returned job completes once stored. */
+    fun setAutoStartWithAndroidAuto(enabled: Boolean): Job =
+        viewModelScope.launch { appPrefs.setAutoStartWithAndroidAuto(enabled) }
 
     /** Shows or hides a source in the car. Alerts are a separate switch, on the edit screen. */
     fun setProfileEnabled(id: String, enabled: Boolean) {
@@ -31,9 +36,5 @@ class SettingsViewModel @Inject constructor(
 
     fun saveOrder(ordered: List<NightscoutProfile>) {
         viewModelScope.launch { repository.saveAll(ordered) }
-    }
-
-    fun setRefreshInterval(seconds: Int) {
-        viewModelScope.launch { appPrefs.setRefreshInterval(seconds) }
     }
 }

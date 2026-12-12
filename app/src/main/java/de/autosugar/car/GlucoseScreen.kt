@@ -19,6 +19,7 @@ import de.autosugar.R
 import de.autosugar.data.model.GlucoseEntry
 import de.autosugar.data.model.GlucoseThresholds
 import de.autosugar.data.model.GlucoseUnit
+import de.autosugar.data.model.RefreshCadence
 import de.autosugar.data.model.NightscoutProfile
 import de.autosugar.data.repository.NightscoutRepository
 import de.autosugar.data.storage.AppPreferencesDataStore
@@ -40,22 +41,7 @@ import kotlinx.coroutines.launch
  */
 private const val TREND_ARROW_ENABLED = false
 
-/**
- * How much newer the latest reading must be than the one the graph currently shows before
- * the image is redrawn.
- *
- * The graph is the one image the Android for Cars guidelines allow on the car screen, and
- * they allow it as a *static* image for content context. Throttling redraws keeps that true
- * no matter how fast the source reports: readings normally arrive at sensor cadence, but
- * some uploaders push every minute, which would otherwise redraw the image on every poll and
- * turn it into a live view. The reading, delta and timestamps beside it are text and keep
- * updating as soon as data arrives.
- *
- * Measured against the readings' own timestamps rather than the wall clock, and set just
- * under the five minutes a sensor reports at so ordinary jitter — a reading landing 4:52
- * after the last one rather than 5:00 — doesn't push it over the line and cost a redraw.
- */
-private const val MIN_GRAPH_ADVANCE_MS = 4 * 60_000L + 30_000L
+// Graph redraw rule and its throttle switch: see GraphRedrawPolicy.kt.
 
 class GlucoseScreen(
     carContext: CarContext,
@@ -133,15 +119,17 @@ class GlucoseScreen(
             }
         }
 
-        lifecycleScope.launch {
-            appPrefs.refreshIntervalSeconds.collect { intervalSeconds ->
-                pollingJob?.cancel()
-                pollingJob = lifecycleScope.launch {
-                    while (isActive) {
-                        fetch()
-                        delay(intervalSeconds * 1000L)
-                    }
-                }
+        // Each pass waits per the active profile's own interval: its fixed value, or — Automatic —
+        // until just after its next expected reading (RefreshCadence.nextDelayMs). Re-read every
+        // pass, so a profile switch or an edit on the phone takes effect without a restart.
+        pollingJob = lifecycleScope.launch {
+            while (isActive) {
+                fetch()
+                val profile = profiles.find { it.id == activeProfileId }
+                val times = history.map { it.dateMs } + listOfNotNull(entry?.dateMs)
+                val delayMs = profile?.let { RefreshCadence.nextDelayMs(it, times, System.currentTimeMillis()) }
+                    ?: (RefreshCadence.MIN_AUTO_SECONDS * 1000L)
+                delay(delayMs)
             }
         }
     }
@@ -345,21 +333,16 @@ class GlucoseScreen(
                     bgLow = thresholds.bgLow,
                     bgHigh = thresholds.bgHigh,
                 )
-                // The throttle measures reading time, not wall-clock time between renders. A
-                // poll can notice a reading up to a full interval after it arrived, so stamping
-                // the clock at render time left the next redraw permanently under the floor:
-                // every reading was held for an extra poll and some were skipped outright, for
-                // no gain — the image still only ever changed once per reading.
-                //
-                // Draw at once when there is nothing on screen yet (first reading, or a profile
-                // switch) or when the scale itself changed; otherwise wait for a reading at
-                // least MIN_GRAPH_ADVANCE_MS newer than the one drawn. The stale key is kept
-                // rather than overwritten, so the next rebuild picks the newer data up.
+                // Decided on reading timestamps, not on polls or wall-clock time between renders
+                // (see shouldRedrawGraph). The stale key is kept rather than overwritten when no
+                // redraw is due, so the next rebuild picks the newer data up.
                 val newestReadingMs = history.last().dateMs
                 val previous = cachedGraphKey
-                if (previous == null || cachedGraphIcon == null ||
-                    !previous.sameScaleAs(key) ||
-                    newestReadingMs - renderedNewestReadingMs >= MIN_GRAPH_ADVANCE_MS
+                if (cachedGraphIcon == null || shouldRedrawGraph(
+                        renderedNewestMs = previous?.let { renderedNewestReadingMs },
+                        newestMs = newestReadingMs,
+                        scaleChanged = previous != null && !previous.sameScaleAs(key),
+                    )
                 ) {
                     cachedGraphIcon = glucoseGraphIcon(
                         history, unit, key.bgTargetBottom, key.bgTargetTop, key.bgLow, key.bgHigh,
@@ -395,7 +378,6 @@ class GlucoseScreen(
         // through the gen check and get evaluated/alerted under the new profile's name.
         fetchGeneration++
         activeProfileId = profileId
-        repository.setActiveProfile(profileId)
         entry = null
         history = emptyList()
         lastFetchedMs = 0L
@@ -404,6 +386,9 @@ class GlucoseScreen(
         cachedGraphIcon = null
         renderedNewestReadingMs = 0L
         invalidate()
-        lifecycleScope.launch { fetch() }
+        lifecycleScope.launch {
+            repository.setActiveProfile(profileId)
+            fetch()
+        }
     }
 }

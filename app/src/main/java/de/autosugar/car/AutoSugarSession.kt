@@ -7,7 +7,8 @@ import androidx.lifecycle.lifecycleScope
 import de.autosugar.data.repository.NightscoutRepository
 import de.autosugar.data.storage.AppPreferencesDataStore
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import de.autosugar.data.model.RefreshCadence
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -35,18 +36,17 @@ class AutoSugarSession(
      * connection instead, and stops itself when Android Auto disconnects.
      */
     private fun startAlertMonitoring() {
-        if (GlucoseMonitorService.start(carContext)) return
+        if (GlucoseMonitorService.start(carContext, sessionRequested = true)) return
 
         // The platform refused the foreground-service start (Android 12+ background-start rules).
         // Fall back to polling on the session scope: alerts are then limited to the time the app is
         // on screen, as before, which is degraded but still better than no alerting at all.
         val monitor = BackgroundAlertMonitor(carContext, repository)
         lifecycleScope.launch {
-            appPrefs.refreshIntervalSeconds.collectLatest { intervalSeconds ->
-                while (isActive) {
-                    monitor.checkAll()
-                    delay(intervalSeconds * 1000L)
-                }
+            while (isActive) {
+                monitor.checkAll()
+                val alerting = repository.enabledProfilesFlow.first().filter { it.alertsEnabled }
+                delay(RefreshCadence.loopSeconds(alerting) * 1000L)
             }
         }
     }

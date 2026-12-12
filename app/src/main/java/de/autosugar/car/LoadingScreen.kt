@@ -23,10 +23,8 @@ class LoadingScreen(
             val nextScreen = when {
                 profiles.isEmpty() -> NoProfilesScreen(carContext, repository, appPrefs)
                 else -> {
-                    // Ignore a stale active id that points at a since-deleted profile.
-                    val activeId = repository.activeProfileId.value
-                        ?.takeIf { id -> profiles.any { it.id == id } }
-                        ?: profiles.first().id
+                    // The persisted active profile, or the first enabled one if it is gone.
+                    val activeId = repository.resolveActiveProfile()?.id ?: profiles.first().id
                     repository.setActiveProfile(activeId)
                     GlucoseScreen(carContext, repository, appPrefs, activeId)
                 }

@@ -14,8 +14,8 @@ android {
         applicationId = "de.autosugar"
         minSdk = 26
         targetSdk = 37
-        versionCode = 17
-        versionName = "1.2.12"
+        versionCode = 18
+        versionName = "1.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -78,6 +78,11 @@ dependencies {
 
     // Android Auto
     implementation(libs.car.app)
+
+    // Home-screen / Android Auto widget
+    implementation(libs.glance.appwidget)
+    implementation(libs.glance.material3)
+    implementation(libs.work.runtime)
 
     // Compose
     implementation(platform(libs.compose.bom))

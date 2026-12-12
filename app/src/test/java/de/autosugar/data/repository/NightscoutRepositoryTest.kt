@@ -9,6 +9,7 @@ import de.autosugar.data.network.dto.EntryDto
 import de.autosugar.data.network.dto.SettingsDto
 import de.autosugar.data.network.dto.StatusDto
 import de.autosugar.data.network.dto.ThresholdsDto
+import de.autosugar.data.storage.AppPreferencesDataStore
 import de.autosugar.data.storage.ProfileDataStore
 import io.mockk.Runs
 import io.mockk.coEvery
@@ -20,6 +21,7 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -43,6 +45,8 @@ class NightscoutRepositoryTest {
     private val mockApi = mockk<NightscoutApi>()
     private val mockDataStore = mockk<ProfileDataStore>()
     private val mockFactory = mockk<NightscoutApiFactory>()
+    private val mockPrefs = mockk<AppPreferencesDataStore>()
+    private val persistedActiveId = MutableStateFlow<String?>(null)
 
     private lateinit var repository: NightscoutRepository
 
@@ -50,7 +54,9 @@ class NightscoutRepositoryTest {
     fun setUp() {
         // profilesFlow is accessed during NightscoutRepository construction; provide a default
         every { mockDataStore.profilesFlow } returns flowOf(emptyList())
-        repository = NightscoutRepository(mockDataStore, mockFactory)
+        every { mockPrefs.activeProfileId } returns persistedActiveId
+        coEvery { mockPrefs.setActiveProfileId(any()) } answers { persistedActiveId.value = firstArg() }
+        repository = NightscoutRepository(mockDataStore, mockFactory, mockPrefs)
     }
 
     // region getCurrentEntry
@@ -502,7 +508,7 @@ class NightscoutRepositoryTest {
     fun `enabledProfilesFlow hides disabled profiles from the car`() = runTest {
         val disabled = profile.copy(id = "off-id", enabled = false)
         every { mockDataStore.profilesFlow } returns flowOf(listOf(profile, disabled))
-        val repo = NightscoutRepository(mockDataStore, mockFactory)
+        val repo = NightscoutRepository(mockDataStore, mockFactory, mockPrefs)
 
         assertEquals(listOf(profile), repo.enabledProfilesFlow.first())
         assertEquals(2, repo.profilesFlow.first().size)
@@ -557,9 +563,124 @@ class NightscoutRepositoryTest {
     // region setActiveProfile / saveAll
 
     @Test
-    fun `setActiveProfile updates activeProfileId state`() {
+    fun `setActiveProfile updates activeProfileId state`() = runTest {
         repository.setActiveProfile("test-id")
         assertEquals("test-id", repository.activeProfileId.value)
+    }
+
+    @Test
+    fun `setActiveProfile persists the id`() = runTest {
+        repository.setActiveProfile("b")
+        coVerify { mockPrefs.setActiveProfileId("b") }
+    }
+
+    @Test
+    fun `deleteProfile clears the persisted id when it was active`() = runTest {
+        coJustRun { mockDataStore.update(any()) }
+        repository.setActiveProfile("test-id")
+
+        repository.deleteProfile("test-id")
+
+        coVerify { mockPrefs.setActiveProfileId(null) }
+    }
+
+    @Test
+    fun `setProfileEnabled clears the persisted id when the active profile is disabled`() = runTest {
+        coJustRun { mockDataStore.update(any()) }
+        repository.setActiveProfile("test-id")
+
+        repository.setProfileEnabled("test-id", false)
+
+        coVerify { mockPrefs.setActiveProfileId(null) }
+    }
+
+    // endregion
+
+    // region getHistorySince
+
+    @Test
+    fun `getHistorySince passes the window start and sorts ascending`() = runTest {
+        every { mockDataStore.profilesFlow } returns flowOf(listOf(profile))
+        every { mockFactory.get(any()) } returns mockApi
+        coEvery { mockApi.getEntriesSince(any(), any(), any()) } returns listOf(
+            EntryDto(sgv = 130.0, direction = "Flat", date = 3_000L, dateString = null, delta = null),
+            EntryDto(sgv = 110.0, direction = "Flat", date = 2_000L, dateString = null, delta = null),
+        )
+
+        val result = repository.getHistorySince("test-id", sinceMs = 1_000L).getOrThrow()
+
+        assertEquals(listOf(2_000L, 3_000L), result.map { it.dateMs })
+        coVerify { mockApi.getEntriesSince("secret", 1_000L, 400) }
+    }
+
+    @Test
+    fun `getHistorySince drops non-sgv records`() = runTest {
+        every { mockDataStore.profilesFlow } returns flowOf(listOf(profile))
+        every { mockFactory.get(any()) } returns mockApi
+        coEvery { mockApi.getEntriesSince(any(), any(), any()) } returns listOf(
+            EntryDto(sgv = null, direction = null, date = 2_500L, dateString = null, delta = null),
+            EntryDto(sgv = 110.0, direction = "Flat", date = 2_000L, dateString = null, delta = null),
+        )
+
+        val result = repository.getHistorySince("test-id", sinceMs = 1_000L).getOrThrow()
+
+        assertEquals(listOf(110.0), result.map { it.sgv })
+    }
+
+    // endregion
+
+    // region resolveActiveProfile
+
+    private val second = profile.copy(id = "second-id", displayName = "Second")
+
+    @Test
+    fun `resolveActiveProfile returns the persisted profile when it is enabled`() = runTest {
+        every { mockDataStore.profilesFlow } returns flowOf(listOf(profile, second))
+        persistedActiveId.value = "second-id"
+        val repo = NightscoutRepository(mockDataStore, mockFactory, mockPrefs)
+
+        assertEquals(second, repo.resolveActiveProfile())
+    }
+
+    @Test
+    fun `resolveActiveProfile falls back to the first enabled profile when the persisted one was deleted`() = runTest {
+        every { mockDataStore.profilesFlow } returns flowOf(listOf(profile, second))
+        persistedActiveId.value = "gone-id"
+        val repo = NightscoutRepository(mockDataStore, mockFactory, mockPrefs)
+
+        assertEquals(profile, repo.resolveActiveProfile())
+    }
+
+    @Test
+    fun `resolveActiveProfile falls back when the persisted profile is disabled`() = runTest {
+        every { mockDataStore.profilesFlow } returns flowOf(listOf(profile, second.copy(enabled = false)))
+        persistedActiveId.value = "second-id"
+        val repo = NightscoutRepository(mockDataStore, mockFactory, mockPrefs)
+
+        assertEquals(profile, repo.resolveActiveProfile())
+    }
+
+    @Test
+    fun `resolveActiveProfile follows a switch before the persisted id has caught up`() = runTest {
+        // Review finding: the monitor reacts to the in-memory switch at once, while the DataStore
+        // write may still be pending — the widget must not keep following the old profile.
+        every { mockDataStore.profilesFlow } returns flowOf(listOf(profile, second))
+        persistedActiveId.value = "second-id"
+        coJustRun { mockPrefs.setActiveProfileId(any()) } // write not yet visible
+        val repo = NightscoutRepository(mockDataStore, mockFactory, mockPrefs)
+
+        repo.setActiveProfile("test-id")
+
+        assertEquals(profile, repo.resolveActiveProfile())
+    }
+
+    @Test
+    fun `resolveActiveProfile returns null when no profile is enabled`() = runTest {
+        every { mockDataStore.profilesFlow } returns flowOf(listOf(profile.copy(enabled = false)))
+        persistedActiveId.value = "test-id"
+        val repo = NightscoutRepository(mockDataStore, mockFactory, mockPrefs)
+
+        assertNull(repo.resolveActiveProfile())
     }
 
     @Test

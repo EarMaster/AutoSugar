@@ -39,6 +39,8 @@ internal data class NightscoutProfileJson(
     // Defaults to true so profiles written before the field existed stay visible in the car.
     val enabled: Boolean = true,
     val alertsEnabled: Boolean = false,
+    // Absent in profiles written before per-profile intervals existed: null = Automatic.
+    val refreshIntervalSeconds: Int? = null,
 )
 
 private fun NightscoutProfile.toJson() = NightscoutProfileJson(
@@ -50,6 +52,7 @@ private fun NightscoutProfile.toJson() = NightscoutProfileJson(
     icon = icon.name,
     enabled = enabled,
     alertsEnabled = alertsEnabled,
+    refreshIntervalSeconds = refreshIntervalSeconds,
 )
 
 private fun NightscoutProfileJson.toModel() = NightscoutProfile(
@@ -63,4 +66,5 @@ private fun NightscoutProfileJson.toModel() = NightscoutProfile(
         .getOrDefault(de.autosugar.data.model.ProfileIcon.PERSON),
     enabled = enabled,
     alertsEnabled = alertsEnabled,
+    refreshIntervalSeconds = refreshIntervalSeconds,
 )

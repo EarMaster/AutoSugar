@@ -5,6 +5,7 @@ import de.autosugar.data.model.GlucoseThresholds
 import de.autosugar.data.model.NightscoutProfile
 import de.autosugar.data.network.NightscoutApiFactory
 import de.autosugar.data.network.dto.EntryDto
+import de.autosugar.data.storage.AppPreferencesDataStore
 import de.autosugar.data.storage.ProfileDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +21,7 @@ import kotlin.math.roundToInt
 class NightscoutRepository @Inject constructor(
     private val dataStore: ProfileDataStore,
     private val apiFactory: NightscoutApiFactory,
+    private val appPrefs: AppPreferencesDataStore,
 ) {
     /** Every configured profile, enabled or not. The phone-side settings UI edits this list. */
     val profilesFlow: Flow<List<NightscoutProfile>> = dataStore.profilesFlow
@@ -35,8 +37,29 @@ class NightscoutRepository @Inject constructor(
     private val _activeProfileId = MutableStateFlow<String?>(null)
     val activeProfileId: StateFlow<String?> = _activeProfileId.asStateFlow()
 
-    fun setActiveProfile(id: String) {
+    /** Selects [id] as the active profile and persists it for the widget and the monitor. */
+    suspend fun setActiveProfile(id: String) {
         _activeProfileId.value = id
+        appPrefs.setActiveProfileId(id)
+    }
+
+    /**
+     * The profile the widget and the monitor follow: the persisted active profile while it is
+     * still enabled, otherwise the first enabled profile in the user's order, or `null` when no
+     * profile is enabled at all.
+     */
+    suspend fun resolveActiveProfile(): NightscoutProfile? {
+        val enabled = enabledProfilesFlow.first()
+        // The in-memory id is the newest (a switch in this process); the persisted one covers a
+        // process that has not seen a switch yet. Preferring persisted would follow the old
+        // profile while the DataStore write is still pending.
+        val id = _activeProfileId.value ?: appPrefs.activeProfileId.first()
+        return enabled.find { it.id == id } ?: enabled.firstOrNull()
+    }
+
+    private suspend fun clearActiveProfile() {
+        _activeProfileId.value = null
+        appPrefs.setActiveProfileId(null)
     }
 
     suspend fun testConnection(profile: NightscoutProfile): Result<GlucoseEntry> = runCatching {
@@ -132,6 +155,27 @@ class NightscoutRepository @Inject constructor(
             }
     }
 
+    /** Readings from [sinceMs] on, sgv records only, oldest first — e.g. the widget's 3-hour graph. */
+    suspend fun getHistorySince(profileId: String, sinceMs: Long): Result<List<GlucoseEntry>> = runCatching {
+        val profiles = dataStore.profilesFlow.first()
+        val profile = profiles.find { it.id == profileId }
+            ?: error("Profile $profileId not found")
+
+        val api = apiFactory.get(profile.baseUrl)
+        api.getEntriesSince(token = profile.apiToken.ifBlank { null }, sinceMs = sinceMs, count = 400)
+            .filter { it.sgv != null }
+            .map { dto ->
+                GlucoseEntry(
+                    sgv = dto.sgv!!,
+                    direction = dto.direction ?: "NOT COMPUTABLE",
+                    dateIso = isoDate(dto.dateString, dto.date),
+                    delta = dto.delta,
+                    dateMs = dto.date,
+                )
+            }
+            .sortedBy { it.dateMs }
+    }
+
     /**
      * Returns true if the token grants more than read-only access.
      * Returns false for blank tokens (public instances) or when the server does not return
@@ -166,7 +210,7 @@ class NightscoutRepository @Inject constructor(
 
     suspend fun deleteProfile(id: String) {
         dataStore.update { profiles -> profiles.filter { it.id != id } }
-        if (_activeProfileId.value == id) _activeProfileId.value = null
+        if (_activeProfileId.value == id) clearActiveProfile()
     }
 
     /** Atomically toggles the alerts flag for a single profile without clobbering concurrent edits. */
@@ -182,7 +226,7 @@ class NightscoutRepository @Inject constructor(
             profiles.map { if (it.id == id) it.copy(enabled = enabled) else it }
         }
         // A source that just disappeared from the car must not stay the selected one.
-        if (!enabled && _activeProfileId.value == id) _activeProfileId.value = null
+        if (!enabled && _activeProfileId.value == id) clearActiveProfile()
     }
 
     suspend fun saveAll(profiles: List<NightscoutProfile>) {

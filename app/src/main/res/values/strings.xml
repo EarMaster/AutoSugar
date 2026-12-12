@@ -56,9 +56,9 @@
 
     <!-- Background monitoring service -->
     <string name="notif_channel_monitor_name">Monitoring</string>
-    <string name="notif_channel_monitor_desc">Silent status notification shown while glucose is monitored in the car</string>
+    <string name="notif_channel_monitor_desc">Silent status notification shown while AutoSugar keeps glucose readings up to date</string>
     <string name="notif_monitor_title">Monitoring glucose</string>
-    <string name="notif_monitor_text">Alerts stay active while Android Auto is connected</string>
+    <string name="notif_monitor_text">Keeping your widget and car alerts up to date</string>
     <string name="notif_title_monitoring_stopped">Glucose monitoring stopped</string>
     <string name="notif_text_monitoring_stopped">Open AutoSugar on the car screen to resume alerts</string>
 
@@ -75,8 +75,23 @@
     <string name="label_refresh_1min">1 min</string>
     <string name="label_refresh_2min">2 min</string>
     <string name="label_refresh_5min">5 min</string>
+    <string name="label_refresh_automatic">Automatic</string>
+    <string name="label_refresh_detected">Detected: every %1$d s</string>
     <string name="label_app_version">Version %s</string>
     <string name="error_invalid_url">Must start with http:// or https://</string>
     <string name="warning_token_overpowered">This token has write permissions. AutoSugar only requires read access — a read-only token is recommended for better security.</string>
     <string name="warning_cleartext_url">Unencrypted — only use on a trusted or VPN network</string>
+
+    <!-- Widget -->
+    <string name="widget_description">Your current glucose reading at a glance</string>
+    <string name="widget_not_set_up">AutoSugar isn\'t set up yet</string>
+    <string name="widget_tap_to_start">Tap to start</string>
+    <string name="widget_loading">Loading…</string>
+    <string name="widget_stale">Stale · %1$s</string>
+
+    <!-- Auto-start -->
+    <string name="label_auto_start">Start automatically when Android Auto connects</string>
+    <string name="label_auto_start_desc">Only needed without a widget. Keeps a silent notification on your phone.</string>
+    <string name="notif_auto_start_paused_title">Automatic start paused</string>
+    <string name="notif_auto_start_paused_text">Tap to resume</string>
 </resources>

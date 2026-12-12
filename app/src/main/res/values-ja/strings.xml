@@ -55,9 +55,9 @@
 
     <!-- バックグラウンド監視 -->
     <string name="notif_channel_monitor_name">監視</string>
-    <string name="notif_channel_monitor_desc">車内で血糖値を監視中に表示されるサイレントなステータス通知</string>
+    <string name="notif_channel_monitor_desc">AutoSugar が血糖値を最新に保っている間に表示されるサイレントなステータス通知</string>
     <string name="notif_monitor_title">血糖値を監視中</string>
-    <string name="notif_monitor_text">Android Auto の接続中はアラートが有効です</string>
+    <string name="notif_monitor_text">ウィジェットと車内アラートを最新に保っています</string>
     <string name="notif_title_monitoring_stopped">血糖値の監視を停止しました</string>
     <string name="notif_text_monitoring_stopped">アラートを再開するには車の画面で AutoSugar を開いてください</string>
 
@@ -74,8 +74,23 @@
     <string name="label_refresh_1min">1分</string>
     <string name="label_refresh_2min">2分</string>
     <string name="label_refresh_5min">5分</string>
+    <string name="label_refresh_automatic">自動</string>
+    <string name="label_refresh_detected">検出: %1$d 秒ごと</string>
     <string name="label_app_version">バージョン %s</string>
     <string name="error_invalid_url">http:// または https:// で始まる必要があります</string>
     <string name="warning_token_overpowered">このトークンには書き込み権限があります。AutoSugar が必要とするのは読み取りアクセスのみです — セキュリティ向上のため、読み取り専用トークンの使用を推奨します。</string>
     <string name="warning_cleartext_url">暗号化されていません — 信頼できるネットワークまたは VPN 上でのみ使用してください</string>
+
+    <!-- Widget -->
+    <string name="widget_description">現在の血糖値をひと目で</string>
+    <string name="widget_not_set_up">AutoSugar はまだ設定されていません</string>
+    <string name="widget_tap_to_start">タップして開始</string>
+    <string name="widget_loading">読み込み中…</string>
+    <string name="widget_stale">古いデータ · %1$s</string>
+
+    <!-- Auto-start -->
+    <string name="label_auto_start">Android Auto 接続時に自動で開始</string>
+    <string name="label_auto_start_desc">ウィジェットがない場合のみ必要です。スマートフォンにサイレント通知が表示され続けます。</string>
+    <string name="notif_auto_start_paused_title">自動開始を一時停止中</string>
+    <string name="notif_auto_start_paused_text">タップして再開</string>
 </resources>

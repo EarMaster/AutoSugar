@@ -46,7 +46,7 @@ class SettingsViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         every { mockRepository.profilesFlow } returns flowOf(listOf(profile1, profile2))
-        every { mockAppPrefs.refreshIntervalSeconds } returns flowOf(60)
+        every { mockAppPrefs.autoStartWithAndroidAuto } returns flowOf(false)
         viewModel = SettingsViewModel(mockRepository, mockAppPrefs)
     }
 
@@ -60,13 +60,6 @@ class SettingsViewModelTest {
         backgroundScope.launch { viewModel.profiles.collect {} }
         advanceUntilIdle()
         assertEquals(listOf(profile1, profile2), viewModel.profiles.value)
-    }
-
-    @Test
-    fun `refreshIntervalSeconds StateFlow emits appPrefs value`() = runTest {
-        backgroundScope.launch { viewModel.refreshIntervalSeconds.collect {} }
-        advanceUntilIdle()
-        assertEquals(60, viewModel.refreshIntervalSeconds.value)
     }
 
     @Test
@@ -111,14 +104,18 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `setRefreshInterval delegates to appPrefs`() = runTest {
-        val intervalSlot = slot<Int>()
-        coJustRun { mockAppPrefs.setRefreshInterval(capture(intervalSlot)) }
-
-        viewModel.setRefreshInterval(120)
+    fun `auto start defaults to off`() = runTest {
+        backgroundScope.launch { viewModel.autoStartWithAndroidAuto.collect {} }
         advanceUntilIdle()
+        assertEquals(false, viewModel.autoStartWithAndroidAuto.value)
+    }
 
-        assertEquals(120, intervalSlot.captured)
-        coVerify(exactly = 1) { mockAppPrefs.setRefreshInterval(120) }
+    @Test
+    fun `toggling auto start persists the setting`() = runTest {
+        coJustRun { mockAppPrefs.setAutoStartWithAndroidAuto(any()) }
+
+        viewModel.setAutoStartWithAndroidAuto(true).join()
+
+        coVerify(exactly = 1) { mockAppPrefs.setAutoStartWithAndroidAuto(true) }
     }
 }

@@ -55,9 +55,9 @@
 
     <!-- Hintergrundüberwachung -->
     <string name="notif_channel_monitor_name">Überwachung</string>
-    <string name="notif_channel_monitor_desc">Stille Statusmeldung, solange die Glukose im Auto überwacht wird</string>
+    <string name="notif_channel_monitor_desc">Stille Statusmeldung, solange AutoSugar die Zuckerwerte aktuell hält</string>
     <string name="notif_monitor_title">Glukose wird überwacht</string>
-    <string name="notif_monitor_text">Alarme bleiben aktiv, solange Android Auto verbunden ist</string>
+    <string name="notif_monitor_text">Hält dein Widget und die Alarme im Auto aktuell</string>
     <string name="notif_title_monitoring_stopped">Glukoseüberwachung beendet</string>
     <string name="notif_text_monitoring_stopped">AutoSugar auf dem Autobildschirm öffnen, um Alarme fortzusetzen</string>
 
@@ -74,8 +74,23 @@
     <string name="label_refresh_1min">1 Min.</string>
     <string name="label_refresh_2min">2 Min.</string>
     <string name="label_refresh_5min">5 Min.</string>
+    <string name="label_refresh_automatic">Automatisch</string>
+    <string name="label_refresh_detected">Erkannt: alle %1$d s</string>
     <string name="label_app_version">Version %s</string>
     <string name="error_invalid_url">Muss mit http:// oder https:// beginnen</string>
     <string name="warning_token_overpowered">Dieses Token hat Schreibrechte. AutoSugar benötigt nur Lesezugriff – ein Token mit reinen Leserechten wird für mehr Sicherheit empfohlen.</string>
     <string name="warning_cleartext_url">Unverschlüsselt – nur in einem vertrauenswürdigen Netzwerk oder VPN verwenden</string>
+
+    <!-- Widget -->
+    <string name="widget_description">Dein aktueller Zuckerwert auf einen Blick</string>
+    <string name="widget_not_set_up">AutoSugar ist noch nicht eingerichtet</string>
+    <string name="widget_tap_to_start">Tippen zum Starten</string>
+    <string name="widget_loading">Wird geladen …</string>
+    <string name="widget_stale">Veraltet · %1$s</string>
+
+    <!-- Auto-start -->
+    <string name="label_auto_start">Automatisch starten, wenn Android Auto verbindet</string>
+    <string name="label_auto_start_desc">Nur ohne Widget nötig. Zeigt dauerhaft eine stille Benachrichtigung auf dem Handy.</string>
+    <string name="notif_auto_start_paused_title">Automatischer Start pausiert</string>
+    <string name="notif_auto_start_paused_text">Zum Fortsetzen tippen</string>
 </resources>

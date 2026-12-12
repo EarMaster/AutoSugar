@@ -55,9 +55,9 @@
 
     <!-- Monitorização em segundo plano -->
     <string name="notif_channel_monitor_name">Monitorização</string>
-    <string name="notif_channel_monitor_desc">Notificação de estado silenciosa apresentada enquanto a glicose é monitorizada no carro</string>
+    <string name="notif_channel_monitor_desc">Notificação de estado silenciosa enquanto o AutoSugar mantém a glicose atualizada</string>
     <string name="notif_monitor_title">A monitorizar a glicose</string>
-    <string name="notif_monitor_text">Os alertas continuam ativos enquanto o Android Auto estiver ligado</string>
+    <string name="notif_monitor_text">Mantém o widget e os alertas no carro atualizados</string>
     <string name="notif_title_monitoring_stopped">Monitorização da glicose parada</string>
     <string name="notif_text_monitoring_stopped">Abre o AutoSugar no ecrã do carro para retomar os alertas</string>
 
@@ -74,8 +74,23 @@
     <string name="label_refresh_1min">1 min</string>
     <string name="label_refresh_2min">2 min</string>
     <string name="label_refresh_5min">5 min</string>
+    <string name="label_refresh_automatic">Automático</string>
+    <string name="label_refresh_detected">Detetado: a cada %1$d s</string>
     <string name="label_app_version">Versão %s</string>
     <string name="error_invalid_url">Deve começar com http:// ou https://</string>
     <string name="warning_token_overpowered">Este token tem permissões de escrita. O AutoSugar requer apenas acesso de leitura — um token somente leitura é recomendado para maior segurança.</string>
     <string name="warning_cleartext_url">Não criptografado — usar apenas em uma rede confiável ou VPN</string>
+
+    <!-- Widget -->
+    <string name="widget_description">A sua glicose atual num relance</string>
+    <string name="widget_not_set_up">O AutoSugar ainda não está configurado</string>
+    <string name="widget_tap_to_start">Toque para iniciar</string>
+    <string name="widget_loading">A carregar…</string>
+    <string name="widget_stale">Desatualizado · %1$s</string>
+
+    <!-- Auto-start -->
+    <string name="label_auto_start">Iniciar automaticamente quando o Android Auto ligar</string>
+    <string name="label_auto_start_desc">Só é necessário sem widget. Mantém uma notificação silenciosa no telemóvel.</string>
+    <string name="notif_auto_start_paused_title">Início automático em pausa</string>
+    <string name="notif_auto_start_paused_text">Toque para retomar</string>
 </resources>

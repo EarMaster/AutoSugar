@@ -5,7 +5,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".AutoSugarApp"
@@ -41,15 +43,41 @@
         </service>
 
         <!--
-             Runs the glucose alert polling for as long as Android Auto is connected, independently
-             of the car app's own (screen-bound) session. "dataSync" is the type that matches what
-             it actually does — periodically fetching readings from Nightscout — and is the only one
-             whose prerequisites the app meets without declaring permissions it has no use for.
+             Keeps readings fresh for the widget and fires alerts while Android Auto is connected
+             (ADR 004). "specialUse" on Android 14+ because it may run outside a drive (widget
+             placed, or waiting for Android Auto to connect); "dataSync" below Android 14 and as the
+             fallback when ALWAYS_ON_MONITORING_ENABLED is off (ADR 003).
         -->
         <service
             android:name=".car.GlucoseMonitorService"
             android:exported="false"
-            android:foregroundServiceType="dataSync" />
+            android:foregroundServiceType="specialUse|dataSync">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Continuous display of the user's own CGM glucose readings from Nightscout in a home-screen and Android Auto widget, and detection of the Android Auto connection to deliver glucose alerts while driving." />
+        </service>
+
+        <!-- Restarts monitoring after reboot / app update, and from the "tap to resume" notification -->
+        <receiver
+            android:name=".car.MonitorBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Glucose widget (phone home screen, and Android Auto once it shows phone widgets) -->
+        <receiver
+            android:name=".widget.GlucoseWidgetReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/glucose_widget_info" />
+        </receiver>
 
         <!-- Required meta-data for Car App Library -->
         <meta-data

@@ -55,9 +55,9 @@
 
     <!-- المراقبة في الخلفية -->
     <string name="notif_channel_monitor_name">المراقبة</string>
-    <string name="notif_channel_monitor_desc">إشعار حالة صامت يظهر أثناء مراقبة الجلوكوز في السيارة</string>
+    <string name="notif_channel_monitor_desc">إشعار حالة صامت يظهر أثناء تحديث AutoSugar لقراءات الجلوكوز</string>
     <string name="notif_monitor_title">جارٍ مراقبة الجلوكوز</string>
-    <string name="notif_monitor_text">تبقى التنبيهات نشطة طالما كان Android Auto متصلاً</string>
+    <string name="notif_monitor_text">يبقي الأداة وتنبيهات السيارة محدّثة</string>
     <string name="notif_title_monitoring_stopped">توقفت مراقبة الجلوكوز</string>
     <string name="notif_text_monitoring_stopped">افتح AutoSugar على شاشة السيارة لاستئناف التنبيهات</string>
 
@@ -74,8 +74,23 @@
     <string name="label_refresh_1min">دقيقة</string>
     <string name="label_refresh_2min">دقيقتان</string>
     <string name="label_refresh_5min">5 دقائق</string>
+    <string name="label_refresh_automatic">تلقائي</string>
+    <string name="label_refresh_detected">تم الاكتشاف: كل %1$d ث</string>
     <string name="label_app_version">الإصدار %s</string>
     <string name="error_invalid_url">يجب أن يبدأ بـ http:// أو https://</string>
     <string name="warning_token_overpowered">يمتلك هذا الرمز المميز صلاحيات الكتابة. يحتاج AutoSugar إلى صلاحيات القراءة فقط — يُنصح باستخدام رمز مميز للقراءة فقط لمزيد من الأمان.</string>
     <string name="warning_cleartext_url">غير مشفر — استخدمه فقط على شبكة موثوقة أو VPN</string>
+
+    <!-- Widget -->
+    <string name="widget_description">قراءة الجلوكوز الحالية في لمحة</string>
+    <string name="widget_not_set_up">لم يتم إعداد AutoSugar بعد</string>
+    <string name="widget_tap_to_start">انقر للبدء</string>
+    <string name="widget_loading">جارٍ التحميل…</string>
+    <string name="widget_stale">قديمة · %1$s</string>
+
+    <!-- Auto-start -->
+    <string name="label_auto_start">البدء تلقائيًا عند اتصال Android Auto</string>
+    <string name="label_auto_start_desc">مطلوب فقط بدون أداة. يُبقي إشعارًا صامتًا على هاتفك.</string>
+    <string name="notif_auto_start_paused_title">تم إيقاف البدء التلقائي مؤقتًا</string>
+    <string name="notif_auto_start_paused_text">انقر للمتابعة</string>
 </resources>
