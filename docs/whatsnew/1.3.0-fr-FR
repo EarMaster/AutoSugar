@@ -1,0 +1,1 @@
+Nouveau widget d'écran d'accueil affichant la dernière valeur de ton profil actif. Un appui lance la surveillance ou récupère une nouvelle valeur. Nouveau réglage : démarrer automatiquement à la connexion d'Android Auto. Chaque profil a désormais son propre intervalle d'actualisation, réglé sur Automatique par défaut. Le graphique se met à jour à chaque nouvelle valeur.

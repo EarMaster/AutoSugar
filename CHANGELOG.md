@@ -5,6 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-12
+
 ### Added
 
 - Funding links (Liberapay and Buy Me a Coffee) on the repository's Sponsor button

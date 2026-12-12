@@ -1,0 +1,1 @@
+Nuevo widget de pantalla de inicio que muestra la lectura de tu perfil activo. Tócalo para iniciar la monitorización o obtener una lectura nueva. Nueva opción: iniciar automáticamente al conectar Android Auto. Cada perfil tiene ahora su propio intervalo de actualización, por defecto Automático. El gráfico se actualiza con cada nueva lectura.
