@@ -36,7 +36,7 @@ The settings screen gets a row directly below the auto-start switch, followed by
 ```
 Start automatically with Android Auto        [Off]
 ─────────────────────────────────────────────────
-Active profile                      Lena  ▾
+Active source                       Lena  ▾
 ─────────────────────────────────────────────────
 [icon] Lena  🔔                             [On]
 [icon] Max                                  [On]
@@ -54,7 +54,8 @@ Active profile                      Lena  ▾
   reacts to active-profile changes.
 - **The car app follows.** If the car app's glucose screen is open, it switches to the new profile
   as if it had been chosen in the car. Today it only reads the active profile when it starts.
-- New string `label_active_profile` ("Active profile") in all 11 locales.
+- New string `label_active_source` ("Active source") in all 11 locales. The phone app calls
+  profiles "sources" (`btn_add_profile` is "Add Source"), so the row follows that word.
 
 ## Constraints
 
