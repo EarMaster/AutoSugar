@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -40,6 +39,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -66,7 +66,6 @@ import de.autosugar.car.GlucoseAlertManager
 import de.autosugar.car.GlucoseMonitorService
 import de.autosugar.car.MonitorStarter
 import de.autosugar.data.model.NightscoutProfile
-import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 // Items before the profile list in the LazyColumn (AutoStartSection + Divider), plus the
@@ -124,12 +123,16 @@ fun SettingsScreen(
         }
     }
 
-    val dragState = remember(lazyListState, headerCount) {
-        DragDropState(lazyListState, headerCount) { from, to ->
+    // One instance for the screen's lifetime: the long-press gesture below is keyed on Unit and
+    // keeps the instance from the first touch, so the header count has to change inside it
+    // rather than by creating a new one when the Active source row appears or disappears.
+    val dragState = remember(lazyListState) {
+        DragDropState({ lazyListState.layoutInfo.visibleItemsInfo }, headerCount) { from, to ->
             val item = localProfiles.removeAt(from)
             localProfiles.add(to, item)
         }
     }
+    SideEffect { dragState.headerCount = headerCount }
 
     Scaffold(
         topBar = {
@@ -367,48 +370,6 @@ private fun ProfileCard(
                 onCheckedChange = onEnabledToggled,
             )
         }
-    }
-}
-
-private class DragDropState(
-    private val lazyListState: LazyListState,
-    private val headerCount: Int,
-    private val onSwap: (Int, Int) -> Unit,
-) {
-    var draggingIndex by mutableStateOf<Int?>(null)
-        private set
-    var dragOffset by mutableStateOf(0f)
-        private set
-
-    fun onDragStart(touchY: Float) {
-        val item = lazyListState.layoutInfo.visibleItemsInfo
-            .filter { it.index >= headerCount }
-            .firstOrNull { touchY.roundToInt() in it.offset..(it.offset + it.size) }
-        draggingIndex = item?.let { it.index - headerCount }
-        dragOffset = 0f
-    }
-
-    fun onDrag(dy: Float) {
-        val idx = draggingIndex ?: return
-        dragOffset += dy
-        val absoluteIdx = idx + headerCount
-        val dragged = lazyListState.layoutInfo.visibleItemsInfo
-            .firstOrNull { it.index == absoluteIdx } ?: return
-        val centerY = dragged.offset.toFloat() + dragOffset + dragged.size / 2f
-        val target = lazyListState.layoutInfo.visibleItemsInfo
-            .filter { it.index >= headerCount && it.index != absoluteIdx }
-            .firstOrNull { centerY.roundToInt() in it.offset..(it.offset + it.size) }
-        if (target != null) {
-            val targetIdx = target.index - headerCount
-            dragOffset += dragged.offset - target.offset
-            onSwap(idx, targetIdx)
-            draggingIndex = targetIdx
-        }
-    }
-
-    fun onDragEnd() {
-        draggingIndex = null
-        dragOffset = 0f
     }
 }
 
