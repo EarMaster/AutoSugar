@@ -91,6 +91,7 @@
     <!-- Auto-start -->
     <string name="label_auto_start">Automatisch starten als Android Auto verbindt</string>
     <string name="label_auto_start_desc">Alleen nodig zonder widget. Houdt een stille melding op je telefoon.</string>
+    <string name="label_active_source">Actieve bron</string>
     <string name="notif_auto_start_paused_title">Automatisch starten gepauzeerd</string>
     <string name="notif_auto_start_paused_text">Tik om te hervatten</string>
 </resources>

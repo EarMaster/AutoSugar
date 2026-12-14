@@ -11,6 +11,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -20,6 +21,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -40,12 +42,19 @@ class SettingsViewModelTest {
     private val mockRepository = mockk<NightscoutRepository>()
     private val mockAppPrefs = mockk<AppPreferencesDataStore>()
 
+    private val enabledProfiles = MutableStateFlow(listOf(profile1, profile2))
+    private val inMemoryActiveId = MutableStateFlow<String?>(null)
+    private val storedActiveId = MutableStateFlow<String?>(null)
+
     private lateinit var viewModel: SettingsViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         every { mockRepository.profilesFlow } returns flowOf(listOf(profile1, profile2))
+        every { mockRepository.enabledProfilesFlow } returns enabledProfiles
+        every { mockRepository.activeProfileId } returns inMemoryActiveId
+        every { mockAppPrefs.activeProfileId } returns storedActiveId
         every { mockAppPrefs.autoStartWithAndroidAuto } returns flowOf(false)
         viewModel = SettingsViewModel(mockRepository, mockAppPrefs)
     }
@@ -117,5 +126,49 @@ class SettingsViewModelTest {
         viewModel.setAutoStartWithAndroidAuto(true).join()
 
         coVerify(exactly = 1) { mockAppPrefs.setAutoStartWithAndroidAuto(true) }
+    }
+
+    @Test
+    fun `activeProfileChoice is null with fewer than two enabled profiles`() = runTest {
+        enabledProfiles.value = listOf(profile1)
+        backgroundScope.launch { viewModel.activeProfileChoice.collect {} }
+        advanceUntilIdle()
+        assertNull(viewModel.activeProfileChoice.value)
+    }
+
+    @Test
+    fun `activeProfileChoice prefers the in-memory active id`() = runTest {
+        inMemoryActiveId.value = "id-2"
+        storedActiveId.value = "id-1"
+        backgroundScope.launch { viewModel.activeProfileChoice.collect {} }
+        advanceUntilIdle()
+        assertEquals(profile2, viewModel.activeProfileChoice.value?.active)
+        assertEquals(listOf(profile1, profile2), viewModel.activeProfileChoice.value?.options)
+    }
+
+    @Test
+    fun `activeProfileChoice falls back to the stored id`() = runTest {
+        storedActiveId.value = "id-2"
+        backgroundScope.launch { viewModel.activeProfileChoice.collect {} }
+        advanceUntilIdle()
+        assertEquals(profile2, viewModel.activeProfileChoice.value?.active)
+    }
+
+    @Test
+    fun `activeProfileChoice falls back to the first enabled profile`() = runTest {
+        storedActiveId.value = "id-3"
+        backgroundScope.launch { viewModel.activeProfileChoice.collect {} }
+        advanceUntilIdle()
+        assertEquals(profile1, viewModel.activeProfileChoice.value?.active)
+    }
+
+    @Test
+    fun `setActiveProfile delegates to the repository`() = runTest {
+        coJustRun { mockRepository.setActiveProfile(any()) }
+
+        viewModel.setActiveProfile("id-2")
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { mockRepository.setActiveProfile("id-2") }
     }
 }

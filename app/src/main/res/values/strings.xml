@@ -92,6 +92,7 @@
     <!-- Auto-start -->
     <string name="label_auto_start">Start automatically when Android Auto connects</string>
     <string name="label_auto_start_desc">Only needed without a widget. Keeps a silent notification on your phone.</string>
+    <string name="label_active_source">Active source</string>
     <string name="notif_auto_start_paused_title">Automatic start paused</string>
     <string name="notif_auto_start_paused_text">Tap to resume</string>
 </resources>

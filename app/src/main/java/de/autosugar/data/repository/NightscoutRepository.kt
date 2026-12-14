@@ -54,7 +54,7 @@ class NightscoutRepository @Inject constructor(
         // process that has not seen a switch yet. Preferring persisted would follow the old
         // profile while the DataStore write is still pending.
         val id = _activeProfileId.value ?: appPrefs.activeProfileId.first()
-        return enabled.find { it.id == id } ?: enabled.firstOrNull()
+        return pickActiveProfile(enabled, id)
     }
 
     private suspend fun clearActiveProfile() {

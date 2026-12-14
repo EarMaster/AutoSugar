@@ -91,6 +91,7 @@
     <!-- Auto-start -->
     <string name="label_auto_start">Android Auto 接続時に自動で開始</string>
     <string name="label_auto_start_desc">ウィジェットがない場合のみ必要です。スマートフォンにサイレント通知が表示され続けます。</string>
+    <string name="label_active_source">アクティブなソース</string>
     <string name="notif_auto_start_paused_title">自動開始を一時停止中</string>
     <string name="notif_auto_start_paused_text">タップして再開</string>
 </resources>
