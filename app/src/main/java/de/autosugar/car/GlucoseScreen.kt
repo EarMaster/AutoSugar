@@ -119,6 +119,14 @@ class GlucoseScreen(
             }
         }
 
+        // The active profile is shared with the phone app: a switch there (by a passenger, say)
+        // must show here too. switchTo discards in-flight fetches for the old profile.
+        lifecycleScope.launch {
+            repository.activeProfileId.collect { newId ->
+                externalSwitchTarget(newId, activeProfileId, profiles)?.let { switchTo(it) }
+            }
+        }
+
         // Each pass waits per the active profile's own interval: its fixed value, or — Automatic —
         // until just after its next expected reading (RefreshCadence.nextDelayMs). Re-read every
         // pass, so a profile switch or an edit on the phone takes effect without a restart.
