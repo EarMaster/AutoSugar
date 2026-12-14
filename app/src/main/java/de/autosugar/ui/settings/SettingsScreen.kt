@@ -1,6 +1,7 @@
 package de.autosugar.ui.settings
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,12 +18,15 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
@@ -66,9 +70,10 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 // Items before the profile list in the LazyColumn (AutoStartSection + Divider), plus the
-// alerts-blocked banner when it is showing. Drag-and-drop maps list indices to profile
-// indices through this, so it has to follow the banner.
+// alerts-blocked banner and the Active source row with its divider when they are showing.
+// Drag-and-drop maps list indices to profile indices through this, so it has to follow both.
 private const val HEADER_COUNT = 2
+private const val ACTIVE_SOURCE_ROWS = 2
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,6 +84,7 @@ fun SettingsScreen(
 ) {
     val profiles by viewModel.profiles.collectAsState()
     val autoStart by viewModel.autoStartWithAndroidAuto.collectAsState()
+    val activeChoice by viewModel.activeProfileChoice.collectAsState()
     val autoStartScope = rememberCoroutineScope()
 
     val lazyListState = rememberLazyListState()
@@ -106,7 +112,9 @@ fun SettingsScreen(
     // being unable to notify is not worth warning about.
     val showAlertsBlocked =
         !alertsDeliverable && localProfiles.any { it.enabled && it.alertsEnabled }
-    val headerCount = if (showAlertsBlocked) HEADER_COUNT + 1 else HEADER_COUNT
+    val headerCount = HEADER_COUNT +
+        (if (showAlertsBlocked) 1 else 0) +
+        (if (activeChoice != null) ACTIVE_SOURCE_ROWS else 0)
 
     // Keep local list in sync with repository, but not during an active drag
     LaunchedEffect(profiles) {
@@ -200,6 +208,12 @@ fun SettingsScreen(
                     )
                 }
                 item { HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp)) }
+                activeChoice?.let { choice ->
+                    item {
+                        ActiveSourceSection(choice = choice, onSelect = { viewModel.setActiveProfile(it) })
+                    }
+                    item { HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp)) }
+                }
                 if (localProfiles.isEmpty()) {
                     item {
                         Box(
@@ -395,6 +409,48 @@ private class DragDropState(
     fun onDragEnd() {
         draggingIndex = null
         dragOffset = 0f
+    }
+}
+
+/** The row that picks the profile the widget and the car show; a tap opens the enabled profiles. */
+@Composable
+private fun ActiveSourceSection(choice: ActiveProfileChoice, onSelect: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = true }
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.label_active_source),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                painter = painterResource(choice.active.icon.resId),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(choice.active.displayName, style = MaterialTheme.typography.bodyLarge)
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            choice.options.forEach { profile ->
+                DropdownMenuItem(
+                    text = { Text(profile.displayName) },
+                    leadingIcon = { Icon(painterResource(profile.icon.resId), contentDescription = null) },
+                    onClick = {
+                        expanded = false
+                        onSelect(profile.id)
+                    },
+                )
+            }
+        }
     }
 }
 

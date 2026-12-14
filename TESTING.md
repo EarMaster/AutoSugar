@@ -106,4 +106,8 @@ Android 15 or newer.
    reading cross an alert threshold. Expected: the alert still arrives.
 6. **Auto-start without widget.** Remove all widgets, turn on *Start automatically when Android
    Auto connects*, connect the DHU without opening AutoSugar. Expected: alerts fire.
+7. **Active source on the phone.** With two enabled sources and the widget placed, pick the other
+   source under *Active source* in settings. Expected: the widget shows it within a few seconds.
+   With the car app open on the DHU, the car screen switches too. Disable one of the two sources:
+   the row disappears, and dragging a card still moves that card.
 

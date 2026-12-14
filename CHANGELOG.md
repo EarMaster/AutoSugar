@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Choose the active source in the phone app's settings; the widget and the car app follow it
+
 ## [1.3.0] - 2026-12-12
 
 ### Added
