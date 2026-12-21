@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The menu of the *Active source* row opens under the current source you tapped, not at the left edge of the screen
+
 ## [1.3.1] - 2026-12-14
 
 ### Added
