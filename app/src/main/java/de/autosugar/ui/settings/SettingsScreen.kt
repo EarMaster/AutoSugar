@@ -377,39 +377,45 @@ private fun ProfileCard(
 @Composable
 private fun ActiveSourceSection(choice: ActiveProfileChoice, onSelect: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { expanded = true }
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.label_active_source),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.weight(1f),
-            )
-            Icon(
-                painter = painterResource(choice.active.icon.resId),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-            Text(choice.active.displayName, style = MaterialTheme.typography.bodyLarge)
-            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            choice.options.forEach { profile ->
-                DropdownMenuItem(
-                    text = { Text(profile.displayName) },
-                    leadingIcon = { Icon(painterResource(profile.icon.resId), contentDescription = null) },
-                    onClick = {
-                        expanded = false
-                        onSelect(profile.id)
-                    },
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { expanded = true }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.label_active_source),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.weight(1f),
+        )
+        // The menu anchors to its parent's bounds, so it sits in the same Box as the current
+        // value: it opens under the value the user tapped, not at the row's start.
+        Box {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    painter = painterResource(choice.active.icon.resId),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
                 )
+                Text(choice.active.displayName, style = MaterialTheme.typography.bodyLarge)
+                Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                choice.options.forEach { profile ->
+                    DropdownMenuItem(
+                        text = { Text(profile.displayName) },
+                        leadingIcon = { Icon(painterResource(profile.icon.resId), contentDescription = null) },
+                        onClick = {
+                            expanded = false
+                            onSelect(profile.id)
+                        },
+                    )
+                }
             }
         }
     }
