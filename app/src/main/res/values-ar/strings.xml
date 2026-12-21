@@ -91,6 +91,7 @@
     <!-- Auto-start -->
     <string name="label_auto_start">البدء تلقائيًا عند اتصال Android Auto</string>
     <string name="label_auto_start_desc">مطلوب فقط بدون أداة. يُبقي إشعارًا صامتًا على هاتفك.</string>
+    <string name="label_active_source">المصدر النشط</string>
     <string name="notif_auto_start_paused_title">تم إيقاف البدء التلقائي مؤقتًا</string>
     <string name="notif_auto_start_paused_text">انقر للمتابعة</string>
 </resources>

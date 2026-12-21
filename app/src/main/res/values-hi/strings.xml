@@ -91,6 +91,7 @@
     <!-- Auto-start -->
     <string name="label_auto_start">Android Auto कनेक्ट होने पर अपने आप शुरू करें</string>
     <string name="label_auto_start_desc">केवल विजेट के बिना ज़रूरी। आपके फ़ोन पर एक मूक सूचना बनी रहती है।</string>
+    <string name="label_active_source">सक्रिय स्रोत</string>
     <string name="notif_auto_start_paused_title">स्वचालित शुरुआत रुकी हुई है</string>
     <string name="notif_auto_start_paused_text">फिर से शुरू करने के लिए टैप करें</string>
 </resources>

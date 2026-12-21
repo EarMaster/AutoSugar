@@ -91,6 +91,7 @@
     <!-- Auto-start -->
     <string name="label_auto_start">Iniciar automáticamente al conectar Android Auto</string>
     <string name="label_auto_start_desc">Solo necesario sin widget. Mantiene una notificación silenciosa en tu teléfono.</string>
+    <string name="label_active_source">Fuente activa</string>
     <string name="notif_auto_start_paused_title">Inicio automático en pausa</string>
     <string name="notif_auto_start_paused_text">Toca para reanudar</string>
 </resources>

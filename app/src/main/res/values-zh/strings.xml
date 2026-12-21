@@ -91,6 +91,7 @@
     <!-- Auto-start -->
     <string name="label_auto_start">Android Auto 连接时自动启动</string>
     <string name="label_auto_start_desc">仅在没有小部件时需要。手机上会保留一条无声通知。</string>
+    <string name="label_active_source">当前来源</string>
     <string name="notif_auto_start_paused_title">自动启动已暂停</string>
     <string name="notif_auto_start_paused_text">点按以继续</string>
 </resources>
