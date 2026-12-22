@@ -5,6 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-22
+
 ### Changed
 
 - The release build also removes unused resources, which makes the app smaller
