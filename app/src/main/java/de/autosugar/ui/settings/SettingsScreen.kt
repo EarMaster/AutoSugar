@@ -8,10 +8,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -52,6 +61,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -134,16 +144,25 @@ fun SettingsScreen(
     }
     SideEffect { dragState.headerCount = headerCount }
 
+    // Bars plus the camera cutout, which sits at the side in landscape.
+    val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    val layoutDirection = LocalLayoutDirection.current
+
     Scaffold(
+        contentWindowInsets = insets,
         topBar = {
             TopAppBar(
+                windowInsets = insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
                 title = { Text(stringResource(R.string.label_settings)) }
             )
         },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onAddProfile,
-                modifier = Modifier.padding(bottom = 8.dp) // Extra spacing from nav bar
+                modifier = Modifier
+                    // Scaffold keeps the button clear of the bottom inset only.
+                    .windowInsetsPadding(insets.only(WindowInsetsSides.End))
+                    .padding(bottom = 8.dp) // Extra spacing from nav bar
             ) {
                 Icon(Icons.Default.Add, contentDescription = stringResource(R.string.btn_add_profile))
             }
@@ -186,8 +205,8 @@ fun SettingsScreen(
                 contentPadding = PaddingValues(
                     top = padding.calculateTopPadding() + 16.dp,
                     bottom = padding.calculateBottomPadding() + 80.dp, // Space for FAB
-                    start = 16.dp,
-                    end = 16.dp
+                    start = padding.calculateStartPadding(layoutDirection) + 16.dp,
+                    end = padding.calculateEndPadding(layoutDirection) + 16.dp,
                 ),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {

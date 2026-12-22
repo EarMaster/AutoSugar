@@ -1,9 +1,10 @@
 package de.autosugar.ui
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import de.autosugar.car.MonitorStarter
 import kotlinx.coroutines.launch
@@ -27,7 +28,12 @@ class MainActivity : ComponentActivity() {
         // The app is in the foreground here, so a refused background start (after a reboot or an
         // update) is caught up as soon as the user opens AutoSugar.
         lifecycleScope.launch { MonitorStarter.startIfWanted(this@MainActivity) }
-        enableEdgeToEdge()
+        // Android 15 and later always draw edge to edge. Older versions are asked to here; the bar
+        // colours come from the theme. Not enableEdgeToEdge(): it calls window APIs deprecated in
+        // Android 15, which Google Play flags.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            WindowCompat.setDecorFitsSystemWindows(window, false)
+        }
         setContent {
             AutoSugarTheme {
                 val navController = rememberNavController()

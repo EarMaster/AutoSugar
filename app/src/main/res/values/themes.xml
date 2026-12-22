@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.AutoSugar" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- System bars for edge-to-edge below Android 15; from 15 on the system ignores both colours.
+         Set here rather than with enableEdgeToEdge(), which calls the window APIs deprecated in
+         Android 15. API 26 cannot darken the navigation icons from a theme, hence the dark scrim. -->
+    <style name="Theme.AutoSugar" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#801B1B1B</item>
+    </style>
 </resources>
