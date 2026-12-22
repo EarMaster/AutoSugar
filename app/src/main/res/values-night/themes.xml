@@ -2,5 +2,8 @@
 <resources>
     <!-- Dark counterpart of the app theme; keeps the window background and system bars
          dark in night mode so there is no white flash before Compose draws. -->
-    <style name="Theme.AutoSugar" parent="android:Theme.Material.NoActionBar" />
+    <style name="Theme.AutoSugar" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">#801B1B1B</item>
+    </style>
 </resources>

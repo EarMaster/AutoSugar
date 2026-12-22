@@ -26,9 +26,12 @@ class DriverDistractionStringsTest {
             .associate { it.groupValues[1] to it.groupValues[2] }
     }
 
+    // Folders qualified only by night mode or API level hold themes, not translations.
+    private val themeOnly = Regex("""values(-night)?-v\d+|values-night""")
+
     private val localeQualifiers =
         resDir.listFiles()!!
-            .filter { it.isDirectory && it.name.startsWith("values") && it.name != "values-night" }
+            .filter { it.isDirectory && it.name.startsWith("values") && !themeOnly.matches(it.name) }
             .map { it.name }
 
     /**

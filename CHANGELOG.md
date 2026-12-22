@@ -5,6 +5,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- The release build also removes unused resources, which makes the app smaller
+
+### Fixed
+
+- Phone screens keep clear of the camera cutout and side navigation bar in landscape, and the source editor scrolls above the keyboard
+- System bars are styled without the window APIs that Android 15 deprecated and Google Play flags
+
 ## [1.3.2] - 2026-12-21
 
 ### Fixed
