@@ -67,6 +67,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         if: steps.tag_check.outputs.exists == 'false'
 
+      # The runner image does not carry the NDK version AGP wants, and without it AGP leaves the
+      # native debug symbols out of the bundle. They are only a crash-report aid, and the tag
+      # is already pushed at this point, so a failed install must not stop the release.
+      - name: Install NDK for native debug symbols
+        if: steps.tag_check.outputs.exists == 'false'
+        continue-on-error: true
+        run: |
+          NDK_VERSION=$(grep 'ndkVersion' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION"
+
       - name: Decode keystore
         if: steps.tag_check.outputs.exists == 'false'
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > keystore.jks
@@ -79,6 +89,16 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: ./gradlew assembleRelease bundleRelease
+
+      - name: Check native debug symbols
+        if: steps.tag_check.outputs.exists == 'false'
+        run: |
+          unzip -l app/build/outputs/bundle/release/app-release.aab > aab-contents.txt
+          if grep 'BUNDLE-METADATA/com.android.tools.build.debugsymbols/' aab-contents.txt; then
+            echo "Native debug symbols are in the bundle."
+          else
+            echo "::warning::The bundle carries no native debug symbols. Google Play will warn about them."
+          fi
 
       - name: Rename artifacts
         if: steps.tag_check.outputs.exists == 'false'

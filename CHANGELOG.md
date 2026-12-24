@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- The release bundle carries native debug symbols, so Google Play can make crash reports from native code readable
+
 ## [1.3.3] - 2026-12-22
 
 ### Changed

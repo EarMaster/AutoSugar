@@ -10,6 +10,11 @@ android {
     namespace = "de.autosugar"
     compileSdk = 37
 
+    // Only used to extract the native debug symbols below; the app has no native code of its
+    // own. release.yml reads this value and installs that NDK on the runner. Local builds work
+    // without it, their bundle just carries no symbols.
+    ndkVersion = "28.2.13676358"
+
     defaultConfig {
         applicationId = "de.autosugar"
         minSdk = 26
@@ -43,6 +48,9 @@ android {
             if (hasReleaseKeystore) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
+            // The .so files come from AndroidX libraries that ship symbol tables at most, no
+            // DWARF debug info, so FULL would add nothing.
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             buildConfigField("Boolean", "ENABLE_HTTP_LOGGING", "false")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
